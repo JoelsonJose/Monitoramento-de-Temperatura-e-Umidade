@@ -463,16 +463,12 @@ function avaliarSubconjunto(readings, etapa) {
         } else {
           if (lux <= 500) luxOk++;
         }
-      } else {
-        luxOk++;
       }
     } else {
       if (temp >= 10 && temp <= 13) tempOk++;
       if (umid >= 85 && umid <= 90) umidOk++;
       if (lux !== null) {
         if (lux <= 50) luxOk++;
-      } else {
-        luxOk++;
       }
     }
   }
@@ -575,7 +571,7 @@ export function avaliarQualidadeLote(lote, allReadings) {
         aprovado: resPomar.aprovado,
         temperatura: { conformidade_percent: resPomar.pctTemp, ideal_min: 24, ideal_max: 30 },
         umidade: { conformidade_percent: resPomar.pctUmid, ideal_min: 45, ideal_max: 70 },
-        luminosidade: { conformidade_percent: resPomar.pctLux, ideal_min: 40000, ideal_max: null, descricao: 'Acima de 40.000 lux (dia)' }
+        luminosidade: { conformidade_percent: resPomar.pctLux, ideal_min: 40000, ideal_max: null, descricao: 'Regra configurada no protótipo: acima de 40.000 lux durante o dia; leitura ausente não conta como conforme' }
       },
       estoque: {
         total_leituras: resEstoque.total,
@@ -583,7 +579,7 @@ export function avaliarQualidadeLote(lote, allReadings) {
         aprovado: resEstoque.aprovado,
         temperatura: { conformidade_percent: resEstoque.pctTemp, ideal_min: 10, ideal_max: 13 },
         umidade: { conformidade_percent: resEstoque.pctUmid, ideal_min: 85, ideal_max: 90 },
-        luminosidade: { conformidade_percent: resEstoque.pctLux, ideal_min: 0, ideal_max: 50, descricao: 'Abaixo de 50 lux (escuro)' }
+        luminosidade: { conformidade_percent: resEstoque.pctLux, ideal_min: 0, ideal_max: 50, descricao: 'Regra configurada no protótipo: até 50 lux; leitura ausente não conta como conforme' }
       }
     }
   };

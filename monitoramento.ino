@@ -3,6 +3,7 @@
 #include <HTTPClient.h>
 #include <WiFiClientSecure.h>
 #include <Preferences.h>
+#include <math.h>
 #include <time.h>
 #include "DHT.h"
 
@@ -32,13 +33,13 @@ const char* WIFI_PASS = "Sua_Senha_WiFi";
 
 // Pinos dos Sensores (ESP32-C3)
 #ifndef DHTPIN
-#define DHTPIN 5
+#define DHTPIN 9
 #endif
 #ifndef DHTTYPE
 #define DHTTYPE DHT11
 #endif
 #ifndef LDRPIN
-#define LDRPIN 2 // GPIO 2 (ADC1_CH2 na ESP32-C3)
+#define LDRPIN 3 // GPIO 3 (ADC1_CH3 na ESP32-C3)
 #endif
 
 // Parâmetros de temporização
@@ -54,6 +55,8 @@ Preferences preferences;
 // Variáveis de telemetria
 float temperatureC = NAN;
 float humidityPercent = NAN;
+int luminosityAdcRaw = 0;
+float luminosityPercent = 0.0f;
 float luminosityLux = 0.0f;
 bool hasValidReading = false;
 bool latestReadingValid = false;
@@ -72,12 +75,20 @@ String activeApiKey = DEVICE_API_KEY;
 uint64_t nextSequence = 0;
 uint64_t reservedSequenceEnd = 0;
 
-// Leitura calibrada do sensor de luminosidade (LDR em divisor de tensão)
-float readLuminosityLux() {
-  const int raw = analogRead(LDRPIN);
-  float normalized = (float)raw / 4095.0f;
-  if (normalized < 0.005f) return 10.0f;
-  float estimatedLux = 10.0f + powf(normalized, 1.8f) * 75000.0f;
+// LDR em divisor de tensão no ADC. O percentual é a fração da escala ADC,
+// não uma porcentagem física de iluminação. A curva abaixo é uma estimativa
+// provisória e precisa ser calibrada com o LDR/circuito reais e um luxímetro.
+float readLuminosityLuxEstimate() {
+  constexpr float ADC_MAX_VALUE = 4095.0f; // analogReadResolution(12)
+  constexpr float LUX_CURVE_EXPONENT = 1.8f;
+  constexpr float LUX_CURVE_RANGE = 75000.0f;
+
+  luminosityAdcRaw = analogRead(LDRPIN);
+  luminosityAdcRaw = constrain(luminosityAdcRaw, 0, (int)ADC_MAX_VALUE);
+  luminosityPercent = (luminosityAdcRaw / ADC_MAX_VALUE) * 100.0f;
+
+  const float normalizedAdc = luminosityAdcRaw / ADC_MAX_VALUE;
+  float estimatedLux = 10.0f + powf(normalizedAdc, LUX_CURVE_EXPONENT) * LUX_CURVE_RANGE;
   if (estimatedLux > 100000.0f) estimatedLux = 100000.0f;
   return estimatedLux;
 }
@@ -159,7 +170,8 @@ void handleRoot() {
   if (hasValidReading) {
     html += "<div class='metric'><span class='metric-title'>Temperatura</span><span class='metric-value'>" + String(temperatureC, 1) + " &deg;C</span></div>";
     html += "<div class='metric'><span class='metric-title'>Umidade do Ar</span><span class='metric-value'>" + String(humidityPercent, 1) + " %</span></div>";
-    html += "<div class='metric'><span class='metric-title'>Luminosidade</span><span class='metric-value'>" + String(luminosityLux, 0) + " lux</span></div>";
+    html += "<div class='metric'><span class='metric-title'>Luminosidade estimada</span><span class='metric-value'>" + String(luminosityLux, 0) + " lux</span></div>";
+    html += "<div class='metric'><span class='metric-title'>Nível do ADC</span><span class='metric-value'>" + String(luminosityPercent, 1) + " %</span></div>";
     
     String agronomy = (luminosityLux >= 35000.0f) ? "Sol Pleno (Pomar)" : (luminosityLux <= 60.0f ? "Escuro (Câmara Fria)" : "Luz Intermediária");
     html += "<div style='text-align:center;margin:12px 0;'><span class='badge'>" + agronomy + "</span></div>";
@@ -284,14 +296,15 @@ void sendReadingToApi() {
 void sampleSensor() {
   const float newTemperatureC = dht.readTemperature();
   const float newHumidityPercent = dht.readHumidity();
-  const float newLuminosityLux = readLuminosityLux();
+  const float newLuminosityLux = readLuminosityLuxEstimate();
 
   lastSampleAt = millis();
   luminosityLux = newLuminosityLux;
 
   if (isnan(newTemperatureC) || isnan(newHumidityPercent)) {
     latestReadingValid = false;
-    Serial.printf("[Sensor] Aguardando leitura válida do DHT11... (Luz: %.0f lux)\n", luminosityLux);
+    Serial.printf("[Sensor] Aguardando leitura válida do DHT11... (LDR ADC: %d / %.1f%%; lux estimado: %.0f)\n",
+                  luminosityAdcRaw, luminosityPercent, luminosityLux);
     return;
   }
 
@@ -302,12 +315,13 @@ void sampleSensor() {
   lastValidReadingAt = lastSampleAt;
 
   // 1. Linha JSON direta para Leitura Plug & Play via Cabo USB no Dashboard (Web Serial)
-  Serial.printf("{\"device_id\":\"%s\",\"sequence\":%llu,\"temperature_c\":%.1f,\"humidity_percent\":%.1f,\"luminosity_lux\":%.0f}\n",
-                activeDeviceId.c_str(), (unsigned long long)nextSequence, temperatureC, humidityPercent, luminosityLux);
+  Serial.printf("{\"device_id\":\"%s\",\"sequence\":%llu,\"temperature_c\":%.1f,\"humidity_percent\":%.1f,\"luminosity_adc\":%d,\"luminosity_percent\":%.1f,\"luminosity_lux\":%.0f}\n",
+                activeDeviceId.c_str(), (unsigned long long)nextSequence, temperatureC, humidityPercent,
+                luminosityAdcRaw, luminosityPercent, luminosityLux);
 
   // 2. Log legível para o usuário no monitor Serial
-  Serial.printf("[Telemetria] Temp: %.1f °C | Umid: %.1f %% | Luz: %.0f lux\n",
-                temperatureC, humidityPercent, luminosityLux);
+  Serial.printf("[Telemetria] Temp: %.1f °C | Umid: %.1f %% | LDR ADC: %d (%.1f%% da escala) | Luz estimada: %.0f lux\n",
+                temperatureC, humidityPercent, luminosityAdcRaw, luminosityPercent, luminosityLux);
 
   sendReadingToApi();
 }
@@ -330,6 +344,7 @@ void setup() {
   Serial.println("\n--- Manga Trace: Inicializando ESP32 Plug & Play ---");
 
   dht.begin();
+  analogReadResolution(12);
   pinMode(LDRPIN, INPUT);
   preferences.begin("iot-monitor", false);
 

@@ -19,7 +19,7 @@ const char* WIFI_PASS = "Sua_Senha_WiFi";
 #define API_ROOT_CA ""
 
 // Configurações dos sensores (Pinos da ESP32-C3)
-#define DHTPIN 5        // Sensor DHT11 de Temperatura e Umidade
-#define LDRPIN 2        // Sensor de Luminosidade LDR (ADC1_CH2 no GPIO 2)
+#define DHTPIN 9        // Sensor DHT11 de Temperatura e Umidade
+#define LDRPIN 3        // LDR no GPIO 3 (ADC); lux é estimado até calibrar o circuito
 
 #endif

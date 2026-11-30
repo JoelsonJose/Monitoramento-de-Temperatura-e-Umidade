@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="160" viewBox="0 0 800 160" role="img" aria-labelledby="title desc">
+  <title id="title">Manga Trace</title>
+  <desc id="desc">Ícone de manga e assinatura tipográfica Manga Trace em verde.</desc>
+  <rect x="24" y="24" width="112" height="112" rx="31" fill="#e7f1e9"/>
+  <g transform="translate(40 40) scale(2.5)">
+    <path d="M22.8 6.4c-8.7.2-14 4-14 11.4 0 4.8 3.2 8.1 7.8 8.1 6.6 0 10.2-7.1 6.2-19.5Z" fill="#F2A51A"/>
+    <path d="M17.1 9.1c.3-3.5 2.3-5.4 6.3-5.6-.6 3.2-2.6 5.1-6.3 5.6Z" fill="#39774A"/>
+    <path d="M12 21.8c2.1-5.4 5.8-9 10.2-11.9" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>
+  </g>
+  <text x="168" y="105" font-family="Arial, Helvetica, sans-serif" font-size="66" font-weight="700" letter-spacing="-2.5" fill="#17352d">Manga <tspan fill="#276B4A">Trace</tspan></text>
+</svg>

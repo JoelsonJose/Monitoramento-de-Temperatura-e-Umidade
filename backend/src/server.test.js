@@ -245,6 +245,18 @@ test('Selo de Qualidade da Manga: Regra das Duas Etapas (>= 70% no Pomar E no Es
   const resPendente = avaliarQualidadeLote(lotePendente, leiturasSoPomar);
   assert.equal(resPendente.elegivel_selo, false);
   assert.equal(resPendente.status_selo, 'em_analise');
+
+  // 5. Ausência de luminosidade não deve contar como critério aprovado.
+  const leiturasSemLux = [
+    { temperature_c: 26.0, humidity_percent: 55.0, luminosity_lux: null, timestamp: '2026-10-10T12:00:00Z' },
+    { temperature_c: 11.5, humidity_percent: 88.0, luminosity_lux: null, timestamp: '2026-10-25T12:00:00Z' }
+  ];
+  const resSemLux = avaliarQualidadeLote(loteCompleto, leiturasSemLux);
+  assert.equal(resSemLux.detalhamento_por_criterio.pomar.luminosidade.conformidade_percent, 0);
+  assert.equal(resSemLux.detalhamento_por_criterio.estoque.luminosidade.conformidade_percent, 0);
+  assert.equal(resSemLux.aprovado_pomar, false);
+  assert.equal(resSemLux.aprovado_estoque, false);
+  assert.equal(resSemLux.elegivel_selo, false);
 });
 
 test('HTTP routes cover login, protected readings, device authorization, luminosity and health', async t => {

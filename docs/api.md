@@ -49,7 +49,7 @@ Duplicate `(device_id, sequence)` pairs are idempotent. Payloads outside tempera
 
 ### Selo de Qualidade da Manga (`GET /api/v1/lotes/{id}/qualidade`)
 
-**Regra de Ouro (Duas Etapas):** O lote só é elegível ao Selo de Qualidade se atingir **pelo menos 70% de conformidade em ambas as etapas**:
+**Regra configurada no protótipo:** o lote só fica elegível se atingir **pelo menos 70% de conformidade em cada etapa**, calculada pela média simples das porcentagens de leituras dentro dos limites de temperatura, umidade e luminosidade:
 1. **Etapa 1 (Pomar - Cultivo no Pé):** `percentual_pomar >= 70.0%`
    - Temp: `24 °C` a `30 °C`
    - Umidade: `45%` a `70%`
@@ -59,7 +59,7 @@ Duplicate `(device_id, sequence)` pairs are idempotent. Payloads outside tempera
    - Umidade: `85%` a `90%`
    - Luminosidade: `< 50 lux` (ambiente escuro)
 
-Se o lote falhar em qualquer uma das duas etapas, o selo é **Reprovado**. Se o lote ainda não tiver completado a transição para a câmara fria, ele fica como **Em Análise**.
+Uma leitura sem luminosidade não conta como conforme nesse critério. Se faltar uma das etapas, o lote fica **Em Análise**; após as duas etapas, se qualquer uma ficar abaixo de 70%, fica **Reprovado**. Os limites de temperatura/umidade do estoque (10–13 °C e 85–90%) têm suporte técnico para determinadas condições de armazenamento de manga e variam com cultivar e maturação. Os limites do pomar e de luminosidade são parâmetros provisórios do protótipo, não uma norma oficial de certificação ou garantia de exportação. O valor em lux enviado pela placa é uma estimativa do LDR e precisa de calibração com luxímetro antes de servir como critério de qualidade real.
 
 Retorno de exemplo de Lote com Selo Concedido:
 
