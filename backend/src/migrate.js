@@ -1,4 +1,4 @@
-export async function migrate(db, { demoUser, demoDeviceId }) {
+export async function migrate(db, { demoUser, demoDeviceId, unclaimDeviceId }) {
   await db.query(`
     CREATE TABLE IF NOT EXISTS devices (
       device_id VARCHAR(80) PRIMARY KEY,
@@ -93,6 +93,11 @@ export async function migrate(db, { demoUser, demoDeviceId }) {
     CREATE INDEX IF NOT EXISTS device_pairings_user_expiry_idx
       ON device_pairings(username, expires_at DESC);
 
+    CREATE TABLE IF NOT EXISTS app_migrations (
+      migration_key TEXT PRIMARY KEY,
+      applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+
     CREATE TABLE IF NOT EXISTS security_events (
       id BIGSERIAL PRIMARY KEY,
       actor_username VARCHAR(80) REFERENCES users(username) ON DELETE SET NULL,
@@ -113,6 +118,29 @@ export async function migrate(db, { demoUser, demoDeviceId }) {
   if (demoUser) {
     await db.query(`INSERT INTO users(username, role) VALUES($1, 'admin') ON CONFLICT(username) DO NOTHING`, [demoUser]);
   }
+
+  if (unclaimDeviceId) {
+    if (!/^[A-Za-z0-9._-]{3,80}$/.test(unclaimDeviceId)) {
+      throw new Error('UNCLAIM_DEVICE_ID must be a valid device identifier');
+    }
+    const unclaimMigration = `20261130_unclaim_device_${unclaimDeviceId}`;
+    const applied = await db.query(
+      'SELECT 1 FROM app_migrations WHERE migration_key = $1',
+      [unclaimMigration]
+    );
+    if (!applied.rowCount) {
+      // Remove only the ownership association; device metadata and readings remain intact.
+      await db.query(
+        'DELETE FROM device_access WHERE device_id = $1 AND is_owner = TRUE',
+        [unclaimDeviceId]
+      );
+      await db.query(
+        'INSERT INTO app_migrations(migration_key) VALUES($1) ON CONFLICT DO NOTHING',
+        [unclaimMigration]
+      );
+    }
+  }
+
   if (demoUser && demoDeviceId) {
     await db.query(`INSERT INTO devices(device_id) VALUES($1) ON CONFLICT(device_id) DO NOTHING`, [demoDeviceId]);
     await db.query(`
@@ -125,12 +153,6 @@ export async function migrate(db, { demoUser, demoDeviceId }) {
     // Revoga uma única vez os acessos de leitura que o cadastro antigo concedia
     // automaticamente à ESP32 principal. A partir daqui, só o usuário configurado
     // como dono mantém acesso; novas contas precisam receber uma associação explícita.
-    await db.query(`
-      CREATE TABLE IF NOT EXISTS app_migrations (
-        migration_key TEXT PRIMARY KEY,
-        applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-      )
-    `);
     const isolationMigration = '20261125_isolate_demo_device_access';
     const applied = await db.query(
       'SELECT 1 FROM app_migrations WHERE migration_key = $1',

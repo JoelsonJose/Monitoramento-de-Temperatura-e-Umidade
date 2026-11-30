@@ -1429,7 +1429,15 @@ async function start() {
   const poolInstance = new Pool({ connectionString: process.env.DATABASE_URL, connectionTimeoutMillis: 1500 });
   try {
     await poolInstance.query('SELECT 1');
-    await migrate(poolInstance, { demoUser: process.env.DEMO_USER, demoDeviceId: process.env.DEMO_DEVICE_ID || 'esp32c3-01' });
+    const configuredDemoDeviceId = process.env.DEMO_DEVICE_ID;
+    const demoDeviceId = configuredDemoDeviceId?.trim().toLowerCase() === 'none'
+      ? undefined
+      : configuredDemoDeviceId || 'esp32c3-01';
+    await migrate(poolInstance, {
+      demoUser: process.env.DEMO_USER,
+      demoDeviceId,
+      unclaimDeviceId: process.env.UNCLAIM_DEVICE_ID,
+    });
     activeDb = poolInstance;
     console.log('[Manga Trace] Conectado ao banco PostgreSQL.');
   } catch (err) {
