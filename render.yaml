@@ -26,6 +26,14 @@ services:
         value: esp32c3-01
       - key: THINGSPEAK_WRITE_API_KEY
         sync: false
+      - key: THINGSPEAK_MQTT_CHANNEL_ID
+        sync: false
+      - key: THINGSPEAK_MQTT_CLIENT_ID
+        sync: false
+      - key: THINGSPEAK_MQTT_USERNAME
+        sync: false
+      - key: THINGSPEAK_MQTT_PASSWORD
+        sync: false
       - key: AI_API_KEY
         sync: false
       - key: AI_MODEL

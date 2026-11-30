@@ -33,7 +33,7 @@ A orientação pede responsáveis e links para commits, mas não determina a dis
 | Dashboard | Implementado com autenticação e leitura mais recente; interface foi traduzida para português. Confirmar no Render a publicação da tradução e a leitura atual na apresentação |
 | Segurança | 401 sem token e 403 sem acesso ao dispositivo cobertos pelos testes locais |
 | CI | Cinco testes de rota e unidade; as execuções mais recentes registradas no GitHub Actions passaram |
-| ThingSpeak | Duas respostas HTTP 200 anteriores; tentativas mais recentes HTTP 400, integração precisa de rechecagem |
+| ThingSpeak | API aceita configuração MQTT/TLS; conta ainda precisa de MQTT device autorizado, canal e credenciais; conferir no painel do professor |
 | IA | Baseline persistente da prévia calculado com 100 leituras; modelo final e coleta de 48 h ficam para entrega final |
 | Mobile | Figma navegável e aplicativo/PWA não apresentados; pendentes conforme a orientação |
 | Pesquisa | Roteiro pronto; faltam entrevistas/respostas reais para persona, jornada e proposta de valor |

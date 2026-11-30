@@ -17,7 +17,8 @@
 | API-03 | Validar sintaxe JavaScript e configuração Docker Compose | Aprovados |
 | API-04 | Subir PostgreSQL/API via Docker e validar integração básica | Aprovado: contêineres API e PostgreSQL saudáveis; `/health` reportou banco conectado; dashboard HTTP 200; login e consulta autenticada HTTP 200; rota protegida sem token HTTP 401 |
 | API-05 | Receber e persistir leitura física da ESP32 | Aprovado: depois da conexão Wi-Fi, o Serial Monitor mostrou duas respostas HTTP 201 da API pública do Render. A API havia respondido `/health` com `status: ok` e `database: connected` |
-| API-06 | Encaminhar leitura física ao ThingSpeak | Duas gravações anteriores passaram por HTTPS: HTTP 200, entry IDs 1 e 2, intervalo de 20 s. Após recriar a API local, tentativas recentes responderam HTTP 400; confirmar novamente antes de declarar a integração estável |
+| API-06 | Encaminhar leitura física ao ThingSpeak | Integração REST/HTTP anterior: duas gravações HTTP 200 (IDs 1 e 2), depois falhas registradas. O código agora aceita MQTT/TLS com credenciais de um MQTT device; falta configurar canal e credenciais e confirmar a entrada no painel da turma |
+| API-09 | ThingSpeak MQTT com campos de temperatura, umidade e luminosidade | Testes locais cobrem tópico, payload, TLS, QoS 0, intervalo mínimo e fallback HTTP. Teste ao vivo pendente da configuração do MQTT device/canal |
 | API-07 | Testar rotas HTTP principais, login, 401 e 403 | Aprovado localmente: login inválido 401, JWT ausente 401, dispositivo sem permissão 403, dispositivo autorizado 200 e ingestão válida 201 |
 | API-08 | Consultar último contato do dispositivo no dashboard/API | Dashboard com login e `last_seen_at` implementado; interface atualizada para português. Conferir leitura no Render ao vivo na demonstração |
 

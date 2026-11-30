@@ -26,6 +26,12 @@ A successful registration returns HTTP 201 with a short-lived `setup_token`. Sen
 
 `POST /api/v1/auth/token` verifies the stored password hash and then requires the account's TOTP code or a recovery code. The first successful login for the legacy environment-configured account upgrades its password to a scrypt hash. Registration errors: `400` invalid username/password, `409` username already taken, `429` rate limited, `503` security configuration missing.
 
+### ThingSpeak forwarding
+
+After a new reading is stored, the API can forward the fields to ThingSpeak. When all four `THINGSPEAK_MQTT_*` variables are configured, the API connects to `mqtts://mqtt3.thingspeak.com:8883` and publishes to `channels/<channel_id>/publish` using QoS 0. Field 1 is temperature, field 2 humidity, and field 3 luminosity when present. The MQTT device in ThingSpeak must be authorized to publish to that channel. The API limits writes to one per 16 seconds and retains only the latest pending reading while waiting for the broker/rate interval. Since QoS 0 has no delivery acknowledgment, confirm the resulting feed entry in ThingSpeak and the class panel.
+
+If every MQTT variable is blank, `THINGSPEAK_WRITE_API_KEY` enables the existing REST/HTTP fallback. If only some MQTT variables are set, forwarding stops and a generic configuration error is logged; the server does not silently switch to HTTP. Keep MQTT credentials in Render environment variables or the ignored local `.env` only.
+
 Ingestion JSON:
 
 ```json

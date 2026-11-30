@@ -4,6 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
 import pg from 'pg';
+import mqtt from 'mqtt';
 import { signToken, verifyToken, validReading } from './security.js';
 import { migrate } from './migrate.js';
 import { encryptSecret, decryptSecret } from './auth/secret-encryption.js';import {
@@ -24,6 +25,7 @@ import { generateQrCode } from './auth/qr-code.js';
 import { consumeTotpStep } from './auth/totp-replay.js';
 import { hashPassword, verifyPassword } from './auth/password.js';
 import { validarMensagens, perguntarAoAgente, createRateLimiter } from './chat/agronomia-chat.js';
+import { createThingSpeakForwarder } from './thingspeak.js';
 
 // Auto-carregamento de variáveis de ambiente do .env ou defaults inteligentes
 const rootDir = fileURLToPath(new URL('../../', import.meta.url));
@@ -59,8 +61,9 @@ export function logSecurityBlock(control, reason, details = {}, env = process.en
 const { Pool } = pg;
 const port = Number(process.env.PORT || 3000);
 const publicDir = fileURLToPath(new URL('../public/', import.meta.url));
-const THINGSPEAK_MIN_INTERVAL_MS = 16_000;
-let lastThingSpeakAttemptAt = 0;
+const forwardToThingSpeak = createThingSpeakForwarder({
+  mqttConnect: (url, options) => mqtt.connect(url, options),
+});
 const chatRateLimit = createRateLimiter({ limite: 10, janelaMs: 60_000 });
 const registrationRateLimit = createRateLimiter({ limite: 5, janelaMs: 15 * 60_000 });
 
@@ -403,40 +406,6 @@ function createInMemoryDb() {
 }
 
 let activeDb = null;
-
-function forwardToThingSpeak(reading, env = process.env) {
-  const writeKey = env.THINGSPEAK_WRITE_API_KEY;
-  if (!writeKey) return;
-
-  const now = Date.now();
-  if (now - lastThingSpeakAttemptAt < THINGSPEAK_MIN_INTERVAL_MS) return;
-  lastThingSpeakAttemptAt = now;
-
-  const fields = new URLSearchParams({
-    api_key: writeKey,
-    field1: String(reading.temperature_c),
-    field2: String(reading.humidity_percent),
-  });
-  if (reading.luminosity_lux !== undefined && reading.luminosity_lux !== null) {
-    fields.append('field3', String(reading.luminosity_lux));
-  }
-
-  void fetch('https://api.thingspeak.com/update', {
-    method: 'POST',
-    headers: { 'content-type': 'application/x-www-form-urlencoded' },
-    body: fields,
-  }).then(async response => {
-    const responseBody = (await response.text()).trim();
-    const entryId = Number(responseBody);
-    if (!response.ok || !Number.isInteger(entryId) || entryId <= 0) {
-      console.error(JSON.stringify({ event: 'thingspeak_write_failed', http_status: response.status }));
-      return;
-    }
-    console.log(JSON.stringify({ event: 'thingspeak_write_ok', http_status: response.status, entry_id: entryId }));
-  }).catch(() => {
-    console.error(JSON.stringify({ event: 'thingspeak_write_failed', http_status: 0 }));
-  });
-}
 
 function reply(res, status, data) {
   res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
