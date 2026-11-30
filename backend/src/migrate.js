@@ -229,4 +229,49 @@ export async function migrate(db, { demoUser, demoDeviceId, unclaimDeviceId }) {
       ON CONFLICT (device_id, sequence) DO NOTHING
     `, [demoDeviceId]);
   }
+
+  // Mantém os quatro lotes de demonstração com snapshots fixos mesmo quando
+  // DEMO_DEVICE_ID=none. Esta correção não altera vínculo nem propriedade dos dispositivos.
+  const lotSnapshotMigration = '20261130_restore_demo_lot_quality_snapshots';
+  const lotSnapshotApplied = await db.query(
+    'SELECT 1 FROM app_migrations WHERE migration_key = $1',
+    [lotSnapshotMigration]
+  );
+  if (!lotSnapshotApplied.rowCount) {
+    await db.query(`
+      UPDATE lotes SET
+        percentual_pomar = CASE codigo_lote
+          WHEN 'LOTE-MNG-2026-01' THEN 70.5
+          WHEN 'LOTE-MNG-2026-02' THEN 82.4
+          WHEN 'LOTE-MNG-2026-03' THEN 58.3
+          WHEN 'LOTE-MNG-2026-04' THEN 88.6
+        END,
+        percentual_estoque = CASE codigo_lote
+          WHEN 'LOTE-MNG-2026-01' THEN 71.2
+          WHEN 'LOTE-MNG-2026-02' THEN 54.8
+          WHEN 'LOTE-MNG-2026-03' THEN 90.1
+          WHEN 'LOTE-MNG-2026-04' THEN 84.2
+        END,
+        percentual_conformidade = CASE codigo_lote
+          WHEN 'LOTE-MNG-2026-01' THEN 70.9
+          WHEN 'LOTE-MNG-2026-02' THEN 68.6
+          WHEN 'LOTE-MNG-2026-03' THEN 74.2
+          WHEN 'LOTE-MNG-2026-04' THEN 86.4
+        END,
+        status_selo = CASE codigo_lote
+          WHEN 'LOTE-MNG-2026-01' THEN 'aprovado'
+          WHEN 'LOTE-MNG-2026-02' THEN 'reprovado'
+          WHEN 'LOTE-MNG-2026-03' THEN 'reprovado'
+          WHEN 'LOTE-MNG-2026-04' THEN 'aprovado'
+        END
+      WHERE codigo_lote IN (
+        'LOTE-MNG-2026-01', 'LOTE-MNG-2026-02',
+        'LOTE-MNG-2026-03', 'LOTE-MNG-2026-04'
+      )
+    `);
+    await db.query(
+      'INSERT INTO app_migrations(migration_key) VALUES($1) ON CONFLICT DO NOTHING',
+      [lotSnapshotMigration]
+    );
+  }
 }
