@@ -76,9 +76,10 @@ uint64_t nextSequence = 0;
 uint64_t reservedSequenceEnd = 0;
 String serialCommandBuffer;
 
-// LDR em divisor de tensão no ADC. O percentual é a fração da escala ADC,
-// não uma porcentagem física de iluminação. A curva abaixo é uma estimativa
-// provisória e precisa ser calibrada com o LDR/circuito reais e um luxímetro.
+// LDR em divisor de tensão no ADC. Neste circuito, a leitura observada aumenta
+// no escuro; por isso a curva inverte o sinal antes de estimar lux. O percentual
+// exibido continua sendo a fração da escala ADC, não uma medida de iluminação.
+// Os valores em lux são apenas estimativas provisórias e precisam ser calibrados.
 float readLuminosityLuxEstimate() {
   constexpr float ADC_MAX_VALUE = 4095.0f; // analogReadResolution(12)
   constexpr float LUX_CURVE_EXPONENT = 1.8f;
@@ -89,7 +90,8 @@ float readLuminosityLuxEstimate() {
   luminosityPercent = (luminosityAdcRaw / ADC_MAX_VALUE) * 100.0f;
 
   const float normalizedAdc = luminosityAdcRaw / ADC_MAX_VALUE;
-  float estimatedLux = 10.0f + powf(normalizedAdc, LUX_CURVE_EXPONENT) * LUX_CURVE_RANGE;
+  const float normalizedLight = 1.0f - normalizedAdc;
+  float estimatedLux = 10.0f + powf(normalizedLight, LUX_CURVE_EXPONENT) * LUX_CURVE_RANGE;
   if (estimatedLux > 100000.0f) estimatedLux = 100000.0f;
   return estimatedLux;
 }
