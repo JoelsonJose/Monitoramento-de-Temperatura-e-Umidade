@@ -466,6 +466,8 @@ async function verificarAcessoLote(db, username, loteId, exigirProprietario = fa
 
   return result.rowCount > 0;
 }
+const LIVE_COMPLIANCE_WINDOW = 20;
+
 function avaliarSubconjunto(readings, etapa) {
   if (!readings.length) {
     return { total: 0, pctTemp: 0, pctUmid: 0, pctLux: 0, pctGeral: 0, aprovado: false };
@@ -508,6 +510,18 @@ function avaliarSubconjunto(readings, etapa) {
   return { total: readings.length, pctTemp, pctUmid, pctLux, pctGeral, aprovado };
 }
 
+function resumirPercentualCongelado(percentual) {
+  const pctGeral = Math.max(0, Math.min(100, Number(percentual) || 0));
+  return {
+    total: 1,
+    pctTemp: pctGeral,
+    pctUmid: pctGeral,
+    pctLux: pctGeral,
+    pctGeral,
+    aprovado: pctGeral >= 70.0
+  };
+}
+
 export function avaliarQualidadeLote(lote, allReadings) {
   const dataColheita = lote.data_colheita ? new Date(lote.data_colheita).getTime() : null;
   const leiturasPomar = [];
@@ -524,8 +538,14 @@ export function avaliarQualidadeLote(lote, allReadings) {
     }
   }
 
-  const resPomar = avaliarSubconjunto(leiturasPomar, 'pomar');
-  const resEstoque = avaliarSubconjunto(leiturasEstoque, 'estoque');
+  // A etapa aberta usa janela móvel para responder visivelmente às leituras
+  // recentes. Ao colher/encerrar, o percentual daquela etapa vira snapshot.
+  const resPomar = lote.data_colheita || lote.data_fim
+    ? resumirPercentualCongelado(lote.percentual_pomar)
+    : avaliarSubconjunto(leiturasPomar.slice(-LIVE_COMPLIANCE_WINDOW), 'pomar');
+  const resEstoque = lote.data_fim
+    ? resumirPercentualCongelado(lote.percentual_estoque)
+    : avaliarSubconjunto(leiturasEstoque.slice(-LIVE_COMPLIANCE_WINDOW), 'estoque');
 
   const temPomar = resPomar.total > 0;
   const temEstoque = resEstoque.total > 0;
@@ -603,6 +623,7 @@ export function avaliarQualidadeLote(lote, allReadings) {
     elegivel_selo: elegivelSelo,
     status_selo: statusSelo,
     finalizado: Boolean(lote.data_fim),
+    janela_conformidade_leituras: LIVE_COMPLIANCE_WINDOW,
     justificativa,
     detalhamento_por_criterio: {
       pomar: {
@@ -1416,7 +1437,7 @@ if (!possuiPropriedade) {
         FROM readings WHERE device_id = $1 AND timestamp >= $2 AND timestamp < $3
         ORDER BY timestamp ASC
       `, [loteAtual.rows[0].device_id, loteAtual.rows[0].data_inicio, now]);
-      const parcialPomar = avaliarQualidadeLote({ ...loteAtual.rows[0], data_colheita: now, etapa_atual: 'estoque' }, leiturasPomar.rows);
+      const parcialPomar = avaliarQualidadeLote({ ...loteAtual.rows[0], etapa_atual: 'pomar', data_colheita: null, data_fim: null }, leiturasPomar.rows);
       const result = await db.query(`
         UPDATE lotes SET etapa_atual = 'estoque', data_colheita = COALESCE(data_colheita, $1), percentual_pomar = $3
         WHERE id_lote = $2 RETURNING *
@@ -1447,7 +1468,14 @@ if (!possuiPropriedade) {
         FROM readings WHERE device_id = $1 AND timestamp >= $2 AND timestamp <= $3
         ORDER BY timestamp ASC
       `, [lote.device_id, lote.data_inicio, dataFim]);
-      const relatorio = avaliarQualidadeLote({ ...lote, data_fim: dataFim }, leituras.rows);
+      const parcial = avaliarQualidadeLote({ ...lote, data_fim: null }, leituras.rows);
+      const relatorio = avaliarQualidadeLote({
+        ...lote,
+        data_fim: dataFim,
+        percentual_pomar: parcial.percentual_pomar,
+        percentual_estoque: parcial.percentual_estoque,
+        percentual_conformidade: parcial.percentual_geral
+      }, leituras.rows);
       const saved = await db.query(`
         UPDATE lotes SET data_fim = $1, status_selo = $2, percentual_pomar = $3,
           percentual_estoque = $4, percentual_conformidade = $5

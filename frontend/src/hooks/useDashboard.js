@@ -50,6 +50,31 @@ export function useDashboard(token, screen, onUnauthorized) {
     }
   }, [token, fail]);
 
+  const refreshLotsAndQuality = useCallback(async () => {
+    try {
+      const data = await api('/api/v1/lotes', { token });
+      const currentLotes = Array.isArray(data.lotes) ? data.lotes : [];
+      setLotes(currentLotes);
+
+      // Sempre recalcula o lote aberto para a tabela acompanhar a leitura ao vivo,
+      // mesmo quando outro lote finalizado está selecionado na inspeção.
+      const activeLote = currentLotes.find((lote) => !lote.data_fim);
+      if (activeLote) {
+        const activeAudit = await api(`/api/v1/lotes/${activeLote.id_lote}/qualidade`, { token });
+        if (activeLote.id_lote === selectedId) setAudit(activeAudit);
+      }
+
+      if (selectedId && selectedId !== activeLote?.id_lote) {
+        await loadAudit(selectedId);
+      }
+
+      const refreshed = await api('/api/v1/lotes', { token });
+      setLotes(Array.isArray(refreshed.lotes) ? refreshed.lotes : []);
+    } catch (error) {
+      if (!fail(error)) setNotice({ text: error.message, error: true });
+    }
+  }, [token, selectedId, loadAudit, fail]);
+
   const refresh = useCallback(async () => {
     try {
       const [latestBody, historyBody, devicesBody] = await Promise.all([
@@ -80,15 +105,11 @@ export function useDashboard(token, screen, onUnauthorized) {
     const timer = setInterval(async () => {
       if (screenRef.current === 'dashboard') {
         refresh();
-        await reloadLotes();
-        if (selectedId) {
-          await loadAudit(selectedId);
-          await reloadLotes();
-        }
+        await refreshLotsAndQuality();
       }
     }, 10000);
     return () => clearInterval(timer);
-  }, [refresh, reloadLotes, loadAudit, selectedId]);
+  }, [refresh, refreshLotsAndQuality]);
 
   useEffect(() => {
     const visible = applyFilter(lotes, filter);

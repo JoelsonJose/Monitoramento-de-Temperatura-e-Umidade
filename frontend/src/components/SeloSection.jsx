@@ -203,6 +203,7 @@ export default function SeloSection({
             <div className="progress-target-hint"><span>0%</span><span className="mark">Exige ≥ 70% nas duas etapas</span><span>100%</span></div>
           </div>
           <p className="hint">Critérios da etapa atual ({isPomar ? 'pomar' : 'câmara fria'})</p>
+          {!audit?.finalizado && <p className="hint">Percentuais da etapa aberta usam as {audit?.janela_conformidade_leituras || 20} leituras recentes e atualizam automaticamente; ao avançar de etapa, o valor é congelado.</p>}
           <div className="criteria-grid">
             <Criterion name="Temperatura" percent={criteria?.temperatura?.conformidade_percent} range={criteria ? `${criteria.temperatura.ideal_min} °C a ${criteria.temperatura.ideal_max} °C` : '—'} />
             <Criterion name="Umidade do ar" percent={criteria?.umidade?.conformidade_percent} range={criteria ? `${criteria.umidade.ideal_min}% a ${criteria.umidade.ideal_max}%` : '—'} />
