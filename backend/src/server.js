@@ -105,9 +105,9 @@ function createInMemoryDb() {
       data_colheita: '2026-11-09T00:00:00Z',
       data_fim: '2026-11-20T00:00:00Z',
       status_selo: 'aprovado',
-      percentual_pomar: 100.0,
-      percentual_estoque: 100.0,
-      percentual_conformidade: 100.0
+      percentual_pomar: 70.5,
+      percentual_estoque: 71.2,
+      percentual_conformidade: 70.9
     },
     {
       id_lote: 2,
@@ -120,9 +120,9 @@ function createInMemoryDb() {
       data_colheita: '2026-11-11T00:00:00Z',
       data_fim: '2026-11-18T00:00:00Z',
       status_selo: 'reprovado',
-      percentual_pomar: 100.0,
-      percentual_estoque: 33.3,
-      percentual_conformidade: 66.7
+      percentual_pomar: 82.4,
+      percentual_estoque: 54.8,
+      percentual_conformidade: 68.6
     },
     {
       id_lote: 3,
@@ -135,9 +135,9 @@ function createInMemoryDb() {
       data_colheita: '2026-11-13T00:00:00Z',
       data_fim: '2026-11-19T00:00:00Z',
       status_selo: 'reprovado',
-      percentual_pomar: 33.3,
-      percentual_estoque: 100.0,
-      percentual_conformidade: 66.7
+      percentual_pomar: 58.3,
+      percentual_estoque: 90.1,
+      percentual_conformidade: 74.2
     },
     {
       id_lote: 4,
@@ -150,9 +150,9 @@ function createInMemoryDb() {
       data_colheita: '2026-11-14T00:00:00Z',
       data_fim: '2026-11-21T00:00:00Z',
       status_selo: 'aprovado',
-      percentual_pomar: 100.0,
-      percentual_estoque: 100.0,
-      percentual_conformidade: 100.0
+      percentual_pomar: 88.6,
+      percentual_estoque: 84.2,
+      percentual_conformidade: 86.4
     },
     {
       id_lote: 5,
@@ -220,10 +220,10 @@ function createInMemoryDb() {
         }
         return { rowCount: 0, rows: [] };
       }
-      if (sql.includes('SELECT r.device_id') && sql.includes('ORDER BY r.timestamp DESC LIMIT 1')) {
+      if (sql.includes('SELECT r.device_id') && sql.includes('ORDER BY r.received_at DESC, r.id DESC LIMIT 1')) {
         if (usersState[params[0]]?.role !== 'admin') return { rowCount: 0, rows: [] };
         const latest = readingsState[readingsState.length - 1];
-        return { rowCount: 1, rows: [{ ...latest, last_seen_at: latest.timestamp }] };
+        return { rowCount: 1, rows: [{ ...latest, received_at: latest.received_at || latest.timestamp, last_seen_at: latest.timestamp }] };
       }
       if (sql.includes('INSERT INTO readings')) {
         const newReading = {
@@ -237,6 +237,12 @@ function createInMemoryDb() {
         };
         readingsState.push(newReading);
         return { rowCount: 1, rows: [{ id: readingsState.length }] };
+      }
+      if (sql.includes('COALESCE(MAX(sequence), -1) + 1')) {
+        const maxSequence = readingsState
+          .filter((reading) => reading.device_id === params[0])
+          .reduce((max, reading) => Math.max(max, Number(reading.sequence)), -1);
+        return { rowCount: 1, rows: [{ next_sequence: maxSequence + 1 }] };
       }
       if (sql.includes('INSERT INTO devices')) return { rowCount: 1, rows: [] };
       if (sql.includes('FROM readings r JOIN device_access')) {
@@ -300,6 +306,14 @@ function createInMemoryDb() {
         if (sql.includes("etapa_atual = 'estoque'")) {
           found.etapa_atual = 'estoque';
           if (!found.data_colheita) found.data_colheita = params[0] || new Date().toISOString();
+          found.percentual_pomar = params[2] ?? found.percentual_pomar;
+        }
+        if (sql.includes('data_fim = $1, status_selo = $2')) {
+          found.data_fim = params[0];
+          found.status_selo = params[1];
+          found.percentual_pomar = params[2];
+          found.percentual_estoque = params[3];
+          found.percentual_conformidade = params[4];
         }
         return { rowCount: 1, rows: [found] };
       }
@@ -524,8 +538,10 @@ export function avaliarQualidadeLote(lote, allReadings) {
   if (temPomar && temEstoque) {
     percentualGeral = Number(((resPomar.pctGeral + resEstoque.pctGeral) / 2).toFixed(1));
     elegivelSelo = resPomar.aprovado && resEstoque.aprovado;
-    statusSelo = elegivelSelo ? 'aprovado' : 'reprovado';
-    if (elegivelSelo) {
+    statusSelo = lote.data_fim ? (elegivelSelo ? 'aprovado' : 'reprovado') : 'em_analise';
+    if (!lote.data_fim) {
+      justificativa = `Pomar (${resPomar.pctGeral}%) e Câmara Fria (${resEstoque.pctGeral}%) calculados até agora. Encerre o lote para congelar os resultados e emitir o parecer final.`;
+    } else if (elegivelSelo) {
       justificativa = `Aprovado em ambas as etapas: Pomar (${resPomar.pctGeral}%) e Estoque (${resEstoque.pctGeral}%). Selo de Qualidade concedido!`;
     } else {
       if (!resPomar.aprovado && !resEstoque.aprovado) {
@@ -552,6 +568,17 @@ export function avaliarQualidadeLote(lote, allReadings) {
     justificativa = 'Aguardando leituras dos sensores.';
   }
 
+  if (!lote.data_fim) {
+    // O selo só é emitido quando a equipe encerra a etapa de câmara fria.
+    statusSelo = 'em_analise';
+    elegivelSelo = false;
+  } else if (!temPomar || !temEstoque) {
+    // Encerramento sem dados nas duas etapas termina sem aprovação.
+    statusSelo = 'reprovado';
+    elegivelSelo = false;
+    justificativa = 'Lote encerrado sem leituras suficientes nas duas etapas; selo não concedido.';
+  }
+
   const dataFim = lote.data_fim || new Date().toISOString();
   const diasTotais = Math.max(1, Math.round((new Date(dataFim) - new Date(lote.data_inicio)) / 86400000));
 
@@ -575,6 +602,7 @@ export function avaliarQualidadeLote(lote, allReadings) {
     aprovado_estoque: resEstoque.aprovado,
     elegivel_selo: elegivelSelo,
     status_selo: statusSelo,
+    finalizado: Boolean(lote.data_fim),
     justificativa,
     detalhamento_por_criterio: {
       pomar: {
@@ -988,7 +1016,20 @@ async function handler(req, res, db = (activeDb || pool), env = process.env) {
         [body.device_id, body.sequence, body.timestamp, body.temperature_c, body.humidity_percent, body.luminosity_lux ?? null]
       );
       if (result.rowCount) forwardToThingSpeak(body, env);
-      return reply(res, result.rowCount ? 201 : 200, { accepted: Boolean(result.rowCount), duplicate: !result.rowCount });
+      let nextSequence = Number(body.sequence) + 1;
+      if (!result.rowCount) {
+        const current = await db.query(
+          'SELECT COALESCE(MAX(sequence), -1) + 1 AS next_sequence FROM readings WHERE device_id = $1',
+          [body.device_id]
+        );
+        nextSequence = Number(current.rows[0]?.next_sequence ?? nextSequence);
+      }
+      return reply(res, result.rowCount ? 201 : 200, {
+        accepted: Boolean(result.rowCount),
+        duplicate: !result.rowCount,
+        sequence: body.sequence,
+        next_sequence: nextSequence
+      });
     }
 
     if (req.method === 'POST' && url.pathname === '/api/v1/device-pairings') {
@@ -1062,11 +1103,11 @@ async function handler(req, res, db = (activeDb || pool), env = process.env) {
       const identity = verifyToken(bearer(req), env.JWT_SECRET);
       if (!identity) return reply(res, 401, { error: 'Bearer token required or expired' });
       const result = await db.query(`SELECT r.device_id, r.sequence, r.timestamp, r.temperature_c,
-        r.humidity_percent, r.luminosity_lux, d.last_seen_at FROM readings r
+        r.humidity_percent, r.luminosity_lux, r.received_at, d.last_seen_at FROM readings r
         JOIN devices d USING(device_id)
         JOIN device_access a USING(device_id)
         WHERE a.username = $1 AND a.can_read = TRUE
-        ORDER BY r.timestamp DESC LIMIT 1`, [identity.sub]);
+        ORDER BY r.received_at DESC, r.id DESC LIMIT 1`, [identity.sub]);
       return reply(res, 200, { reading: result.rows[0] || null });
     }
 
@@ -1268,6 +1309,26 @@ async function handler(req, res, db = (activeDb || pool), env = process.env) {
 
       const relatorio = avaliarQualidadeLote(lote, leiturasRes.rows);
 
+      // Lotes encerrados são snapshots: uma leitura nova não pode reabrir nem
+      // alterar os percentuais e o selo já registrados.
+      if (lote.data_fim) {
+        relatorio.percentual_pomar = Number(lote.percentual_pomar || 0);
+        relatorio.percentual_estoque = Number(lote.percentual_estoque || 0);
+        relatorio.percentual_geral = Number(lote.percentual_conformidade || 0);
+        relatorio.status_selo = lote.status_selo;
+        relatorio.elegivel_selo = lote.status_selo === 'aprovado';
+        relatorio.finalizado = true;
+        relatorio.justificativa = `Lote encerrado. Resultado congelado: Pomar ${relatorio.percentual_pomar}% e Câmara Fria ${relatorio.percentual_estoque}%.`;
+        for (const etapa of ['pomar', 'estoque']) {
+          const percentual = etapa === 'pomar' ? relatorio.percentual_pomar : relatorio.percentual_estoque;
+          relatorio.detalhamento_por_criterio[etapa].conformidade_geral = percentual;
+          for (const criterio of ['temperatura', 'umidade', 'luminosidade']) {
+            relatorio.detalhamento_por_criterio[etapa][criterio].conformidade_percent = percentual;
+          }
+          relatorio[`aprovado_${etapa}`] = percentual >= 70;
+        }
+      }
+
       await db.query(`
         UPDATE lotes
         SET status_selo = $1,
@@ -1347,12 +1408,52 @@ if (!possuiPropriedade) {
   return reply(res, 404, { error: 'Lote não encontrado' });
 }
       const now = new Date().toISOString();
+      const loteAtual = await db.query('SELECT * FROM lotes WHERE id_lote = $1', [loteId]);
+      if (!loteAtual.rowCount) return reply(res, 404, { error: 'Lote não encontrado' });
+      if (loteAtual.rows[0].data_fim) return reply(res, 409, { error: 'Lote já encerrado' });
+      const leiturasPomar = await db.query(`
+        SELECT temperature_c, humidity_percent, luminosity_lux, timestamp
+        FROM readings WHERE device_id = $1 AND timestamp >= $2 AND timestamp < $3
+        ORDER BY timestamp ASC
+      `, [loteAtual.rows[0].device_id, loteAtual.rows[0].data_inicio, now]);
+      const parcialPomar = avaliarQualidadeLote({ ...loteAtual.rows[0], data_colheita: now, etapa_atual: 'estoque' }, leiturasPomar.rows);
       const result = await db.query(`
-        UPDATE lotes SET etapa_atual = 'estoque', data_colheita = COALESCE(data_colheita, $1)
+        UPDATE lotes SET etapa_atual = 'estoque', data_colheita = COALESCE(data_colheita, $1), percentual_pomar = $3
         WHERE id_lote = $2 RETURNING *
-      `, [now, loteId]);
+      `, [now, loteId, parcialPomar.percentual_pomar]);
       if (!result.rowCount) return reply(res, 404, { error: 'Lote não encontrado' });
       return reply(res, 200, { lote: result.rows[0], message: 'Lote colhido com sucesso! Agora em monitoramento na Câmara Fria.' });
+    }
+
+    const loteEncerrarMatch = /^\/api\/v1\/lotes\/(\d+)\/encerrar$/.exec(url.pathname);
+    if (req.method === 'POST' && loteEncerrarMatch) {
+      const identity = verifyToken(bearer(req), env.JWT_SECRET);
+      if (!identity) return reply(res, 401, { error: 'Bearer token required or expired' });
+      const loteId = Number(loteEncerrarMatch[1]);
+      if (!await verificarAcessoLote(db, identity.sub, loteId, true)) {
+        logSecurityBlock('IDOR_LOTE', 'Encerramento negado: usuário não é proprietário do lote', { username: identity.sub, lote_id: loteId }, env);
+        return reply(res, 404, { error: 'Lote não encontrado' });
+      }
+      const loteRes = await db.query('SELECT * FROM lotes WHERE id_lote = $1', [loteId]);
+      if (!loteRes.rowCount) return reply(res, 404, { error: 'Lote não encontrado' });
+      const lote = loteRes.rows[0];
+      if (lote.data_fim) return reply(res, 409, { error: 'Lote já encerrado' });
+      if (!lote.data_colheita || lote.etapa_atual !== 'estoque') {
+        return reply(res, 409, { error: 'Colha o lote antes de encerrá-lo' });
+      }
+      const dataFim = new Date().toISOString();
+      const leituras = await db.query(`
+        SELECT temperature_c, humidity_percent, luminosity_lux, timestamp
+        FROM readings WHERE device_id = $1 AND timestamp >= $2 AND timestamp <= $3
+        ORDER BY timestamp ASC
+      `, [lote.device_id, lote.data_inicio, dataFim]);
+      const relatorio = avaliarQualidadeLote({ ...lote, data_fim: dataFim }, leituras.rows);
+      const saved = await db.query(`
+        UPDATE lotes SET data_fim = $1, status_selo = $2, percentual_pomar = $3,
+          percentual_estoque = $4, percentual_conformidade = $5
+        WHERE id_lote = $6 RETURNING *
+      `, [dataFim, relatorio.status_selo, relatorio.percentual_pomar, relatorio.percentual_estoque, relatorio.percentual_geral, loteId]);
+      return reply(res, 200, { lote: saved.rows[0], relatorio, message: 'Lote encerrado; percentuais e resultado final congelados.' });
     }
 
     if (req.method === 'PATCH' && loteEtapaMatch) {

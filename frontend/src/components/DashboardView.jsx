@@ -42,7 +42,7 @@ export default function DashboardView({
   const recordMeta = reading?.source === 'usb'
     ? `Leitura direta via cabo USB às ${new Date().toLocaleTimeString('pt-BR')}`
     : reading
-      ? `Sequência ${reading.sequence} · leitura em ${formatDate(reading.timestamp)} · último contato ${formatDate(reading.last_seen_at)}`
+      ? `Sequência ${reading.sequence} · recebida pela API em ${formatDate(reading.received_at || reading.timestamp)}`
       : deviceAssigned === false
         ? 'Nenhum dispositivo foi associado a esta conta.'
         : 'Aguardando o primeiro envio do dispositivo.';

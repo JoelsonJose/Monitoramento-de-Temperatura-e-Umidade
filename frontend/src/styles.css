@@ -91,6 +91,8 @@ h1, h2, h3, p { margin-top: 0; }
 .connection-dot { width: 8px; height: 8px; border-radius: 50%; background: #36a86a; box-shadow: 0 0 0 3px #36a86a22; }
 .connection-pill.offline { background: var(--red-pale); border-color: #f4d5d1; color: var(--red); }
 .connection-pill.offline .connection-dot { background: var(--red); box-shadow: 0 0 0 3px #b33d3522; }
+.connection-pill.stale { background: #fff7e7; border-color: #f2d89c; color: #8b5b00; }
+.connection-pill.stale .connection-dot { background: #d99a12; box-shadow: 0 0 0 3px #d99a1222; }
 .connection-pill.usb { background: #e7f5eb; border-color: #bce1c7; color: #1c693a; }
 .connection-pill.usb .connection-dot { background: #1c693a; box-shadow: 0 0 0 3px #1c693a22; }
 .text-button { border: 0; background: transparent; color: #66776e; padding: 10px 12px; border-radius: 9px; font-size: 13px; font-weight: 700; }

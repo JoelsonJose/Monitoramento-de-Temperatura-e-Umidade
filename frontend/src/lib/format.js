@@ -34,8 +34,8 @@ export function toDatetimeLocal(value) {
 export function luminosityCaption(lux) {
   if (lux === null || lux === undefined || Number.isNaN(Number(lux))) return 'Sensor LDR calibrado';
   const value = Number(lux);
-  if (value >= 35000) return 'Sol pleno no pomar';
-  if (value <= 60) return 'Ambiente câmara fria';
+  if (value >= 35000) return 'Alta luminosidade estimada';
+  if (value <= 60) return 'Baixa luminosidade estimada';
   return 'Iluminação intermediária';
 }
 
@@ -113,8 +113,9 @@ export function devicePresentation(reading, connection, deviceAssigned = null) {
     return { status: 'Online via USB', caption: 'ESP32-C3 · cabo USB conectado' };
   }
   if (!reading) return { status: 'Aguardando dados', caption: 'ESP32-C3 · Plug & Play' };
-  const lastSeen = reading.last_seen_at ? new Date(reading.last_seen_at) : null;
-  const recent = lastSeen && Number.isFinite(lastSeen.getTime()) && Date.now() - lastSeen.getTime() <= 30000;
+  const latestAcceptedAt = reading.received_at || reading.timestamp;
+  const lastReading = latestAcceptedAt ? new Date(latestAcceptedAt) : null;
+  const recent = lastReading && Number.isFinite(lastReading.getTime()) && Date.now() - lastReading.getTime() <= 30000;
   return {
     status: recent ? 'Online' : 'Sem leitura recente',
     caption: `ESP32-C3 · sequência ${reading.sequence}`,

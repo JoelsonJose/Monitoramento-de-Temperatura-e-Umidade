@@ -4,6 +4,7 @@
 #include <WiFiClientSecure.h>
 #include <Preferences.h>
 #include <math.h>
+#include <stdlib.h>
 #include <time.h>
 #include "DHT.h"
 
@@ -269,7 +270,8 @@ void sendReadingToApi() {
   }
 
   String payload = "{\"device_id\":\"" + activeDeviceId + "\",\"sequence\":";
-  payload += String((unsigned long long)nextSequence++);
+  const uint64_t sequenceSent = nextSequence++;
+  payload += String((unsigned long long)sequenceSent);
   payload += ",\"timestamp\":\"" + String(timestamp) + "\",\"temperature_c\":";
   payload += String(temperatureC, 1) + ",\"humidity_percent\":" + String(humidityPercent, 1);
   payload += ",\"luminosity_lux\":" + String(luminosityLux, 1) + "}";
@@ -292,7 +294,25 @@ void sendReadingToApi() {
   http.addHeader("Content-Type", "application/json");
   http.addHeader("X-Device-Key", activeApiKey);
   const int status = http.POST(payload);
-  Serial.printf("[API Nuvem] HTTP %d\n", status);
+  const String response = status > 0 ? http.getString() : String("");
+  if (status == 201) {
+    Serial.printf("[API] HTTP 201: leitura aceita (sequência %llu).\n", (unsigned long long)sequenceSent);
+  } else if (status == 200 && response.indexOf("\"duplicate\":true") >= 0) {
+    const int nextMarker = response.indexOf("\"next_sequence\":");
+    if (nextMarker >= 0) {
+      const uint64_t serverNextSequence = strtoull(response.substring(nextMarker + 16).c_str(), nullptr, 10);
+      if (serverNextSequence > nextSequence) {
+        nextSequence = serverNextSequence;
+        reservedSequenceEnd = serverNextSequence;
+        preferences.putULong64("seqEnd", serverNextSequence);
+      }
+    }
+    Serial.printf("[API] HTTP 200: sequência %llu repetida; leitura NÃO foi gravada. Contador alinhado para tentar a próxima sequência.\n",
+                  (unsigned long long)sequenceSent);
+  } else {
+    Serial.printf("[API] HTTP %d, sequência %llu, resposta: %s\n",
+                  status, (unsigned long long)sequenceSent, response.c_str());
+  }
   http.end();
 }
 

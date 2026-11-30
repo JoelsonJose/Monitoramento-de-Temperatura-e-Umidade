@@ -57,10 +57,12 @@ export function useDashboard(token, screen, onUnauthorized) {
         api('/api/v1/readings?limit=50', { token }),
         api('/api/v1/devices', { token }),
       ]);
-      setLatest(latestBody.reading || null);
+      const latestReading = latestBody.reading || null;
+      setLatest(latestReading);
       setReadings(Array.isArray(historyBody.readings) ? [...historyBody.readings].reverse() : []);
       setDeviceAssigned(Array.isArray(devicesBody.devices) && devicesBody.devices.length > 0);
-      setConnection((current) => (current === 'usb' ? 'usb' : 'online'));
+      const readingAgeMs = latestReading ? Date.now() - new Date(latestReading.received_at || latestReading.timestamp).getTime() : Infinity;
+      setConnection((current) => (current === 'usb' ? 'usb' : readingAgeMs <= 30000 ? 'online' : 'stale'));
       setNotice(null);
     } catch (error) {
       if (fail(error)) return;
@@ -75,11 +77,18 @@ export function useDashboard(token, screen, onUnauthorized) {
 
   useEffect(() => {
     refresh();
-    const timer = setInterval(() => {
-      if (screenRef.current === 'dashboard') refresh();
+    const timer = setInterval(async () => {
+      if (screenRef.current === 'dashboard') {
+        refresh();
+        await reloadLotes();
+        if (selectedId) {
+          await loadAudit(selectedId);
+          await reloadLotes();
+        }
+      }
     }, 10000);
     return () => clearInterval(timer);
-  }, [refresh]);
+  }, [refresh, reloadLotes, loadAudit, selectedId]);
 
   useEffect(() => {
     const visible = applyFilter(lotes, filter);
@@ -110,6 +119,9 @@ export function useDashboard(token, screen, onUnauthorized) {
     if (nextStage === 'estoque') {
       await api(`/api/v1/lotes/${lote.id_lote}/colher`, { method: 'POST', token });
       setNotice({ text: `Lote ${lote.codigo_lote} colhido. O monitoramento segue na câmara fria.`, error: false });
+    } else if (nextStage === 'encerrar') {
+      await api(`/api/v1/lotes/${lote.id_lote}/encerrar`, { method: 'POST', token });
+      setNotice({ text: `Lote ${lote.codigo_lote} encerrado. Os valores e o resultado do selo foram congelados.`, error: false });
     } else {
       await api(`/api/v1/lotes/${lote.id_lote}`, {
         method: 'PATCH',
@@ -136,6 +148,11 @@ export function useDashboard(token, screen, onUnauthorized) {
     setAuditRevision((current) => current + 1);
   }
 
+  async function recalculate() {
+    await loadAudit(selectedId);
+    await reloadLotes();
+  }
+
   const visible = applyFilter(lotes, filter);
 
   return {
@@ -156,7 +173,7 @@ export function useDashboard(token, screen, onUnauthorized) {
     setMetric,
     refresh,
     reloadLotes,
-    recalculate: () => loadAudit(selectedId),
+    recalculate,
     changeStage,
     showUsbReading,
     bump: () => {

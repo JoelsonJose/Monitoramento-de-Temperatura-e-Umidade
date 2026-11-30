@@ -55,6 +55,7 @@ export default function SeloSection({
   const [busy, setBusy] = useState(false);
   const selected = lotes.find((lote) => lote.id_lote === selectedId);
   const isPomar = (audit?.etapa_atual || selected?.etapa_atual) === 'pomar';
+  const finalized = Boolean(audit?.finalizado || selected?.data_fim);
   const seal = sealTone(audit?.status_selo);
   const pomar = stageTone(audit?.detalhamento_por_criterio?.pomar?.total_leituras, audit?.aprovado_pomar);
   const estoque = stageTone(audit?.detalhamento_por_criterio?.estoque?.total_leituras, audit?.aprovado_estoque);
@@ -64,7 +65,7 @@ export default function SeloSection({
     if (!selected) return;
     setBusy(true);
     try {
-      await onChangeStage(selected, isPomar ? 'estoque' : 'pomar');
+      await onChangeStage(selected, isPomar ? 'estoque' : 'encerrar');
       setConfirm(null);
     } finally {
       setBusy(false);
@@ -93,10 +94,10 @@ export default function SeloSection({
           <button
             className={isPomar ? 'action-btn primary-btn' : 'action-btn'}
             type="button"
-            disabled={!selected}
+            disabled={!selected || finalized}
             onClick={() => setConfirm(selected)}
           >
-            {isPomar ? 'Colher lote' : 'Retornar ao pomar'}
+            {finalized ? 'Lote encerrado' : isPomar ? 'Colher lote' : 'Tirar da câmara e avaliar'}
           </button>
           <button className="action-btn" type="button" onClick={onRecalculate}>Recalcular</button>
         </div>
@@ -212,11 +213,11 @@ export default function SeloSection({
 
       <ConfirmDialog
         open={Boolean(confirm)}
-        title={isPomar ? 'Confirmar colheita?' : 'Retornar o lote ao pomar?'}
+        title={isPomar ? 'Confirmar colheita?' : 'Tirar da câmara e avaliar selo?'}
         description={isPomar
           ? `O lote ${confirm?.codigo_lote || ''} será movido para a câmara fria. As próximas leituras entram na etapa 2.`
-          : `O lote ${confirm?.codigo_lote || ''} volta para a etapa de pomar.`}
-        confirmLabel={isPomar ? 'Colher lote' : 'Retornar ao pomar'}
+          : `O lote ${confirm?.codigo_lote || ''} será encerrado. Os valores da câmara fria serão congelados e o sistema emitirá ou negará o selo.`}
+        confirmLabel={isPomar ? 'Colher lote' : 'Encerrar lote'}
         busy={busy}
         onOpenChange={(open) => { if (!open) setConfirm(null); }}
         onConfirm={confirmStage}

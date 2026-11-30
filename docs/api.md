@@ -19,6 +19,7 @@ The API is versioned under `/api/v1`. Local development listens on port 3000. Th
 | GET | `/api/v1/lotes?apenas_com_selo=true` | Bearer JWT | List batches, with optional filter for certified batches only |
 | POST | `/api/v1/lotes` | Bearer JWT | Create a new batch (`codigo_lote`, `nome`, `variedade`, `etapa_atual`, `data_inicio`, `device_id`) |
 | PATCH | `/api/v1/lotes/{id}` | Bearer JWT | Update batch stage (`pomar` <-> `estoque`) or harvest/closure date |
+| POST | `/api/v1/lotes/{id}/encerrar` | Bearer JWT, device owner | Finalize cold-storage monitoring, calculate the final result and freeze the batch snapshot |
 | GET | `/api/v1/lotes/{id}/qualidade` | Bearer JWT | Calculate adherence in **both stages** and return the official **Selo de Qualidade da Manga** audit |
 
 ### Account registration and two-factor setup
@@ -58,6 +59,8 @@ Ingestion JSON:
 
 Duplicate `(device_id, sequence)` pairs are idempotent. Payloads outside temperature `-40..80 °C`, humidity `0..100%`, or luminosity `< 0` return `400`. Missing or invalid authentication returns `401`.
 
+Ingest returns HTTP `201` when it stores a new reading. HTTP `200` with `duplicate: true` means the device contacted the API, but that sequence was already stored and no new reading was recorded; the response includes `next_sequence` so the firmware can move its counter forward. The dashboard's latest-reading query uses the API receipt time, and the device is marked stale when no newly stored reading arrives for 30 seconds.
+
 ### Selo de Qualidade da Manga (`GET /api/v1/lotes/{id}/qualidade`)
 
 **Regra configurada no protótipo:** o lote só fica elegível se atingir **pelo menos 70% de conformidade em cada etapa**, calculada pela média simples das porcentagens de leituras dentro dos limites de temperatura, umidade e luminosidade:
@@ -69,6 +72,8 @@ Duplicate `(device_id, sequence)` pairs are idempotent. Payloads outside tempera
    - Temp: `10 °C` a `13 °C`
    - Umidade: `85%` a `90%`
    - Luminosidade: `< 50 lux` (ambiente escuro)
+
+Enquanto o lote está aberto, os percentuais da etapa atual são recalculados com as leituras. A ação `POST /api/v1/lotes/{id}/encerrar` conclui a auditoria: guarda os percentuais e decide o selo; lotes encerrados não mudam com novas leituras. Os lotes de demonstração encerrados usam percentuais de exemplo salvos como snapshots.
 
 Uma leitura sem luminosidade não conta como conforme nesse critério. Se faltar uma das etapas, o lote fica **Em Análise**; após as duas etapas, se qualquer uma ficar abaixo de 70%, fica **Reprovado**. Os limites de temperatura/umidade do estoque (10–13 °C e 85–90%) têm suporte técnico para determinadas condições de armazenamento de manga e variam com cultivar e maturação. Os limites do pomar e de luminosidade são parâmetros provisórios do protótipo, não uma norma oficial de certificação ou garantia de exportação. O valor em lux enviado pela placa é uma estimativa do LDR e precisa de calibração com luxímetro antes de servir como critério de qualidade real. No circuito observado da ESP32-C3, a leitura ADC aumenta quando escurece; o firmware inverte essa leitura para manter a estimativa de lux no sentido correto (mais lux = mais luz). Essa inversão corrige apenas a direção da curva, não calibra a unidade física: os valores numéricos seguem provisórios.
 

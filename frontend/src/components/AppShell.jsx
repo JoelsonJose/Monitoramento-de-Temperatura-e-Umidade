@@ -34,8 +34,8 @@ export default function AppShell({ token, onLogout }) {
     }
   }
 
-  const connectionClass = dashboard.connection === 'offline' ? 'offline' : dashboard.connection === 'usb' ? 'usb' : '';
-  const connectionLabel = dashboard.connection === 'usb' ? 'USB conectada' : dashboard.connection === 'offline' ? 'Sem conexão' : 'Conectado';
+  const connectionClass = dashboard.connection === 'offline' ? 'offline' : dashboard.connection === 'stale' ? 'stale' : dashboard.connection === 'usb' ? 'usb' : '';
+  const connectionLabel = dashboard.connection === 'usb' ? 'USB conectada' : dashboard.connection === 'offline' ? 'Sem conexão' : dashboard.connection === 'stale' ? 'Leitura desatualizada' : 'Conectado';
 
   return (
     <Tabs.Root className="app-view" value={screen} onValueChange={setScreen}>

@@ -174,13 +174,13 @@ export async function migrate(db, { demoUser, demoDeviceId, unclaimDeviceId }) {
       INSERT INTO lotes (id_lote, codigo_lote, nome, variedade, device_id, etapa_atual, data_inicio, data_colheita, data_fim, percentual_pomar, percentual_estoque, percentual_conformidade, status_selo)
       VALUES 
         (1, 'LOTE-MNG-2026-01', 'Safra Vale do São Francisco (Certificação Completa)', 'Tommy Atkins', $1, 'estoque', 
-         NOW() - INTERVAL '30 days', NOW() - INTERVAL '12 days', NOW() - INTERVAL '2 days', 88.5, 92.0, 90.3, 'aprovado'),
+         NOW() - INTERVAL '30 days', NOW() - INTERVAL '12 days', NOW() - INTERVAL '2 days', 70.5, 71.2, 70.9, 'aprovado'),
         (2, 'LOTE-MNG-2026-02', 'Câmara Fria Pós-Colheita (Falha Térmica no Estoque)', 'Palmer', $1, 'estoque', 
-         NOW() - INTERVAL '25 days', NOW() - INTERVAL '10 days', NOW() - INTERVAL '1 day', 85.0, 48.0, 66.5, 'reprovado'),
+         NOW() - INTERVAL '25 days', NOW() - INTERVAL '10 days', NOW() - INTERVAL '1 day', 82.4, 54.8, 68.6, 'reprovado'),
         (3, 'LOTE-MNG-2026-03', 'Safra Sertão Central (Estresse Térmico no Pomar)', 'Keitt', $1, 'estoque', 
-         NOW() - INTERVAL '20 days', NOW() - INTERVAL '8 days', NOW() - INTERVAL '1 day', 42.0, 90.0, 66.0, 'reprovado'),
+         NOW() - INTERVAL '20 days', NOW() - INTERVAL '8 days', NOW() - INTERVAL '1 day', 58.3, 90.1, 74.2, 'reprovado'),
         (4, 'LOTE-MNG-2026-04', 'Safra Petrolina - Exportação Europa', 'Kent', $1, 'estoque', 
-         NOW() - INTERVAL '18 days', NOW() - INTERVAL '7 days', NOW() - INTERVAL '12 hours', 79.0, 84.5, 81.8, 'aprovado'),
+         NOW() - INTERVAL '18 days', NOW() - INTERVAL '7 days', NOW() - INTERVAL '12 hours', 88.6, 84.2, 86.4, 'aprovado'),
         (5, 'LOTE-MNG-2026-05', 'Lote Atual em Maturação (Pendente Câmara Fria)', 'Tommy Atkins', $1, 'pomar', 
          NOW() - INTERVAL '6 hours', NULL, NULL, 89.0, 0, 89.0, 'em_analise')
       ON CONFLICT(codigo_lote) DO UPDATE SET 
