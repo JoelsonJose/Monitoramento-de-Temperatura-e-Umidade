@@ -10,6 +10,13 @@ const messages = {
   'Password must contain between 12 and 256 characters': 'A senha deve ter entre 12 e 256 caracteres.',
   'Username is already registered': 'Esse usuário já está cadastrado. Escolha outro ou entre na sua conta.',
   'Account security is not configured': 'A segurança de cadastro ainda não foi configurada no servidor.',
+  'Invalid device key': 'A chave configurada na ESP32 não foi aceita pela API.',
+  'Invalid device ID or pairing code': 'O identificador da ESP32 ou o código de pareamento é inválido.',
+  'Pairing code is invalid, expired, or already used': 'O código expirou ou já foi usado. Gere um novo código e tente novamente.',
+  'Device already has an owner; ask the owner to share access': 'Esta central já pertence a outra conta. Peça ao proprietário para compartilhar o acesso.',
+  'Only the device owner can share access': 'Somente o proprietário da central pode compartilhar o acesso.',
+  'Target user not found': 'Não encontrei uma conta com esse nome de usuário.',
+  'Device is already assigned to your account': 'Esta central já está vinculada à sua conta.',
 };
 
 export function friendlyError(message) {

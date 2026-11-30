@@ -1,4 +1,5 @@
 import http from 'node:http';
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { readFile, stat } from 'node:fs/promises';
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -425,6 +426,17 @@ async function bodyJson(req) {
 function bearer(req) {
   const match = /^Bearer\s+(.+)$/i.exec(req.headers.authorization || '');
   return match?.[1];
+}
+
+function sameSecret(received, expected) {
+  if (typeof received !== 'string' || typeof expected !== 'string') return false;
+  const receivedBytes = Buffer.from(received);
+  const expectedBytes = Buffer.from(expected);
+  return receivedBytes.length === expectedBytes.length && timingSafeEqual(receivedBytes, expectedBytes);
+}
+
+function hashPairingCode(code) {
+  return createHash('sha256').update(String(code).trim().toUpperCase()).digest('hex');
 }
 async function verificarAcessoLote(db, username, loteId, exigirProprietario = false) {
   const result = await db.query(`
@@ -979,6 +991,73 @@ async function handler(req, res, db = (activeDb || pool), env = process.env) {
       return reply(res, result.rowCount ? 201 : 200, { accepted: Boolean(result.rowCount), duplicate: !result.rowCount });
     }
 
+    if (req.method === 'POST' && url.pathname === '/api/v1/device-pairings') {
+      const identity = verifyToken(bearer(req), env.JWT_SECRET);
+      if (!identity) return reply(res, 401, { error: 'Bearer token required or expired' });
+      const code = randomBytes(8).toString('hex').toUpperCase();
+      const codeHash = hashPairingCode(code);
+      await db.query('DELETE FROM device_pairings WHERE username = $1 OR expires_at <= NOW()', [identity.sub]);
+      const result = await db.query(`
+        INSERT INTO device_pairings(code_hash, username, expires_at)
+        VALUES($1, $2, NOW() + INTERVAL '10 minutes')
+        RETURNING expires_at
+      `, [codeHash, identity.sub]);
+      return reply(res, 201, { pairing_code: code, expires_at: result.rows[0]?.expires_at || null });
+    }
+
+    if (req.method === 'POST' && url.pathname === '/api/v1/devices/pair') {
+      const expectedDeviceKey = env.DEVICE_API_KEY;
+      if (!expectedDeviceKey || !sameSecret(req.headers['x-device-key'], expectedDeviceKey)) {
+        return reply(res, 401, { error: 'Invalid device key' });
+      }
+      const body = await bodyJson(req);
+      const deviceId = typeof body.device_id === 'string' ? body.device_id.trim() : '';
+      const code = typeof body.pairing_code === 'string' ? body.pairing_code.trim().toUpperCase() : '';
+      if (!/^[A-Za-z0-9._-]{3,80}$/.test(deviceId) || !/^[A-F0-9]{16}$/.test(code)) {
+        return reply(res, 400, { error: 'Invalid device ID or pairing code' });
+      }
+
+      try {
+        const result = await db.query(`
+          WITH pairing AS (
+            UPDATE device_pairings
+            SET consumed_at = NOW()
+            WHERE code_hash = $1
+              AND consumed_at IS NULL
+              AND expires_at > NOW()
+              AND NOT EXISTS (
+                SELECT 1 FROM device_access
+                WHERE device_id = $2 AND is_owner = TRUE
+              )
+            RETURNING username
+          ), registered AS (
+            INSERT INTO devices(device_id)
+            SELECT $2 FROM pairing
+            ON CONFLICT(device_id) DO UPDATE SET device_id = EXCLUDED.device_id
+            RETURNING device_id
+          )
+          INSERT INTO device_access(username, device_id, can_read, is_owner)
+          SELECT pairing.username, $2, TRUE, TRUE
+          FROM pairing
+          JOIN registered ON registered.device_id = $2
+          ON CONFLICT(username, device_id)
+          DO UPDATE SET can_read = TRUE, is_owner = TRUE
+          RETURNING username, device_id
+        `, [hashPairingCode(code), deviceId]);
+
+        if (result.rowCount) return reply(res, 201, { paired: true, device_id: deviceId });
+        const owner = await db.query(
+          'SELECT username FROM device_access WHERE device_id = $1 AND is_owner = TRUE LIMIT 1',
+          [deviceId]
+        );
+        if (owner.rowCount) return reply(res, 409, { error: 'Device already has an owner; ask the owner to share access' });
+        return reply(res, 400, { error: 'Pairing code is invalid, expired, or already used' });
+      } catch (error) {
+        if (error?.code === '23505') return reply(res, 409, { error: 'Device already has an owner; ask the owner to share access' });
+        throw error;
+      }
+    }
+
     if (req.method === 'GET' && url.pathname === '/api/v1/readings/latest') {
       const identity = verifyToken(bearer(req), env.JWT_SECRET);
       if (!identity) return reply(res, 401, { error: 'Bearer token required or expired' });
@@ -994,11 +1073,41 @@ async function handler(req, res, db = (activeDb || pool), env = process.env) {
     if (req.method === 'GET' && url.pathname === '/api/v1/devices') {
       const identity = verifyToken(bearer(req), env.JWT_SECRET);
       if (!identity) return reply(res, 401, { error: 'Bearer token required or expired' });
-      const result = await db.query(`SELECT d.device_id, d.name, d.created_at, d.last_seen_at
+      const result = await db.query(`SELECT d.device_id, d.name, d.created_at, d.last_seen_at, a.is_owner
         FROM devices d JOIN device_access a USING(device_id)
         WHERE a.username = $1 AND a.can_read = TRUE
         ORDER BY d.device_id`, [identity.sub]);
       return reply(res, 200, { devices: result.rows });
+    }
+
+    const deviceShareRoute = /^\/api\/v1\/devices\/([^/]+)\/shares$/.exec(url.pathname);
+    if (req.method === 'POST' && deviceShareRoute) {
+      const identity = verifyToken(bearer(req), env.JWT_SECRET);
+      if (!identity) return reply(res, 401, { error: 'Bearer token required or expired' });
+      const deviceId = decodeURIComponent(deviceShareRoute[1]);
+      const body = await bodyJson(req);
+      const username = typeof body.username === 'string' ? body.username.trim().toLowerCase() : '';
+      if (!/^[a-z0-9._-]{3,32}$/.test(username)) return reply(res, 400, { error: 'Invalid username' });
+      if (username === identity.sub) return reply(res, 400, { error: 'Device is already assigned to your account' });
+
+      const owner = await db.query(`
+        SELECT 1 FROM device_access
+        WHERE username = $1 AND device_id = $2 AND can_read = TRUE AND is_owner = TRUE
+        LIMIT 1
+      `, [identity.sub, deviceId]);
+      if (!owner.rowCount) {
+        logSecurityBlock('IDOR_DEVICE', 'Compartilhamento negado: usuário não é proprietário do dispositivo', { username: identity.sub, device_id: deviceId }, env);
+        return reply(res, 403, { error: 'Only the device owner can share access' });
+      }
+
+      const recipient = await db.query('SELECT username FROM users WHERE username = $1', [username]);
+      if (!recipient.rowCount) return reply(res, 404, { error: 'Target user not found' });
+      await db.query(`
+        INSERT INTO device_access(username, device_id, can_read, is_owner)
+        VALUES($1, $2, TRUE, FALSE)
+        ON CONFLICT(username, device_id) DO UPDATE SET can_read = TRUE
+      `, [username, deviceId]);
+      return reply(res, 200, { shared: true, username, device_id: deviceId });
     }
 
     const deviceRoute = /^\/api\/v1\/devices\/([^/]+)(?:\/readings)?$/.exec(url.pathname);

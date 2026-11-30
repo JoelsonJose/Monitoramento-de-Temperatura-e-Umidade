@@ -3,22 +3,26 @@ import * as Tabs from '@radix-ui/react-tabs';
 import Brand from './Brand.jsx';
 import ChatWidget from './ChatWidget.jsx';
 import DashboardView from './DashboardView.jsx';
+import DevicesView from './DevicesView.jsx';
 import InstallButton from './InstallButton.jsx';
 import LotesView from './LotesView.jsx';
 import { useNotice } from './Notice.jsx';
-import { forwardUsbReading, useSerial } from '../hooks/useSerial.js';
+import { useSerial } from '../hooks/useSerial.js';
 import { useDashboard } from '../hooks/useDashboard.js';
 
 export default function AppShell({ token, onLogout }) {
   const [screen, setScreen] = useState('dashboard');
+  const [pairingRevision, setPairingRevision] = useState(0);
   const notify = useNotice();
   const dashboard = useDashboard(token, screen, onLogout);
   const serial = useSerial(async (reading) => {
     dashboard.showUsbReading(reading);
-    try {
-      await forwardUsbReading(reading);
-    } catch (error) {
-      notify(error.message || 'A leitura chegou pelo cabo, mas não foi gravada na API.', true);
+  }, (event) => {
+    if (event.status === 'success') {
+      notify(`Dispositivo ${event.device_id} pareado à sua conta.`);
+      setPairingRevision((revision) => revision + 1);
+    } else {
+      notify(event.message || 'Não foi possível parear o dispositivo.', true);
     }
   });
 
@@ -41,9 +45,10 @@ export default function AppShell({ token, onLogout }) {
           <Tabs.List className="header-nav" aria-label="Navegação">
             <Tabs.Trigger className="nav-tab" value="dashboard">Painel</Tabs.Trigger>
             <Tabs.Trigger className="nav-tab" value="lotes">Gestão de lotes</Tabs.Trigger>
+            <Tabs.Trigger className="nav-tab" value="devices">Dispositivos</Tabs.Trigger>
           </Tabs.List>
           <div className="top-actions">
-            <button className="action-btn usb-btn" type="button" data-connected={serial.connected} onClick={serial.connect}>
+            <button className="action-btn usb-btn" type="button" data-connected={serial.connected} onClick={() => serial.connect()}>
               {serial.connected ? 'USB conectada' : 'Conectar cabo USB'}
             </button>
             <InstallButton />
@@ -85,6 +90,14 @@ export default function AppShell({ token, onLogout }) {
             await dashboard.reloadLotes();
             dashboard.bump();
           }}
+          onNotice={notify}
+        />
+      </Tabs.Content>
+      <Tabs.Content value="devices">
+        <DevicesView
+          token={token}
+          pairingRevision={pairingRevision}
+          onPair={(code) => { void serial.connect(code); }}
           onNotice={notify}
         />
       </Tabs.Content>

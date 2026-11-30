@@ -74,6 +74,7 @@ String activeApiKey = DEVICE_API_KEY;
 
 uint64_t nextSequence = 0;
 uint64_t reservedSequenceEnd = 0;
+String serialCommandBuffer;
 
 // LDR em divisor de tensão no ADC. O percentual é a fração da escala ADC,
 // não uma porcentagem física de iluminação. A curva abaixo é uma estimativa
@@ -293,6 +294,71 @@ void sendReadingToApi() {
   http.end();
 }
 
+void pairDevice(const String& pairingCode) {
+  if (pairingCode.length() != 16 || activeApiKey.length() == 0) {
+    Serial.println("{\"event\":\"device_pairing\",\"status\":\"error\",\"message\":\"Código ou chave do dispositivo inválidos\"}");
+    return;
+  }
+  if (WiFi.status() != WL_CONNECTED) {
+    Serial.println("{\"event\":\"device_pairing\",\"status\":\"error\",\"message\":\"Conecte a ESP32 ao Wi-Fi antes de parear\"}");
+    return;
+  }
+
+  String pairingUrl = activeApiUrl;
+  const String ingestSuffix = "/api/v1/ingest";
+  if (!pairingUrl.endsWith(ingestSuffix)) {
+    Serial.println("{\"event\":\"device_pairing\",\"status\":\"error\",\"message\":\"URL da API não termina em /api/v1/ingest\"}");
+    return;
+  }
+  pairingUrl.remove(pairingUrl.length() - ingestSuffix.length());
+  pairingUrl += "/api/v1/devices/pair";
+
+  const String payload = "{\"device_id\":\"" + activeDeviceId + "\",\"pairing_code\":\"" + pairingCode + "\"}";
+  HTTPClient http;
+  if (pairingUrl.startsWith("https://")) {
+    if (String(API_ROOT_CA).length() > 0) {
+      http.begin(pairingUrl, API_ROOT_CA);
+    } else {
+      WiFiClientSecure client;
+      client.setInsecure();
+      http.begin(client, pairingUrl);
+    }
+  } else {
+    http.begin(pairingUrl);
+  }
+  http.addHeader("Content-Type", "application/json");
+  http.addHeader("X-Device-Key", activeApiKey);
+  const int status = http.POST(payload);
+  http.end();
+
+  if (status == 201) {
+    Serial.printf("{\"event\":\"device_pairing\",\"status\":\"success\",\"device_id\":\"%s\"}\n", activeDeviceId.c_str());
+  } else if (status == 409) {
+    Serial.println("{\"event\":\"device_pairing\",\"status\":\"error\",\"message\":\"Este dispositivo já tem proprietário; peça o compartilhamento ao proprietário atual\"}");
+  } else if (status == 400) {
+    Serial.println("{\"event\":\"device_pairing\",\"status\":\"error\",\"message\":\"Código inválido, expirado ou já utilizado\"}");
+  } else {
+    Serial.printf("{\"event\":\"device_pairing\",\"status\":\"error\",\"message\":\"Falha no pareamento (HTTP %d)\"}\n", status);
+  }
+}
+
+void handleSerialCommands() {
+  while (Serial.available() > 0) {
+    const char incoming = static_cast<char>(Serial.read());
+    if (incoming == '\r') continue;
+    if (incoming == '\n') {
+      serialCommandBuffer.trim();
+      if (serialCommandBuffer.startsWith("PAIR:")) {
+        pairDevice(serialCommandBuffer.substring(5));
+      }
+      serialCommandBuffer = "";
+      continue;
+    }
+    if (serialCommandBuffer.length() < 96) serialCommandBuffer += incoming;
+    else serialCommandBuffer = "";
+  }
+}
+
 void sampleSensor() {
   const float newTemperatureC = dht.readTemperature();
   const float newHumidityPercent = dht.readHumidity();
@@ -359,6 +425,7 @@ void setup() {
 }
 
 void loop() {
+  handleSerialCommands();
   server.handleClient();
   maintainWiFi();
 

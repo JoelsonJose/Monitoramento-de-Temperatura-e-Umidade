@@ -1,8 +1,4 @@
 import { useRef, useState } from 'react';
-import { api } from '../lib/api.js';
-import { DEVICE_ID } from '../lib/format.js';
-
-const DEMO_DEVICE_KEY = 'test-device-key';
 
 function parseLine(line) {
   const start = line.indexOf('{');
@@ -10,6 +6,7 @@ function parseLine(line) {
   if (start < 0 || end <= start) return null;
   try {
     const data = JSON.parse(line.slice(start, end + 1));
+    if (data.event === 'device_pairing') return { pairingEvent: data };
     if (data.temperature_c === undefined || data.humidity_percent === undefined) return null;
     return data;
   } catch {
@@ -17,13 +14,15 @@ function parseLine(line) {
   }
 }
 
-export function useSerial(onReading) {
+export function useSerial(onReading, onPairing) {
   const [connected, setConnected] = useState(false);
   const [error, setError] = useState('');
   const readingRef = useRef(onReading);
+  const pairingRef = useRef(onPairing);
   readingRef.current = onReading;
+  pairingRef.current = onPairing;
 
-  async function connect() {
+  async function connect(pairingCode = '') {
     if (!('serial' in navigator)) {
       setError('Este navegador não oferece conexão por cabo USB. Use Chrome, Edge, Opera ou Brave.');
       return;
@@ -31,6 +30,15 @@ export function useSerial(onReading) {
     try {
       const port = await navigator.serial.requestPort();
       await port.open({ baudRate: 115200 });
+      if (typeof pairingCode === 'string' && pairingCode) {
+        if (!port.writable) throw new Error('A porta USB não aceita envio de dados.');
+        const writer = port.writable.getWriter();
+        try {
+          await writer.write(new TextEncoder().encode(`PAIR:${pairingCode}\n`));
+        } finally {
+          writer.releaseLock();
+        }
+      }
       setConnected(true);
       setError('');
       const decoder = new TextDecoderStream();
@@ -46,7 +54,8 @@ export function useSerial(onReading) {
         buffer = lines.pop() || '';
         for (const line of lines) {
           const reading = parseLine(line.trim());
-          if (reading) readingRef.current(reading);
+          if (reading?.pairingEvent) pairingRef.current?.(reading.pairingEvent);
+          else if (reading) readingRef.current(reading);
         }
       }
       setConnected(false);
@@ -58,19 +67,4 @@ export function useSerial(onReading) {
   }
 
   return { connected, error, connect };
-}
-
-export async function forwardUsbReading(reading) {
-  await api('/api/v1/ingest', {
-    method: 'POST',
-    headers: { 'x-device-key': DEMO_DEVICE_KEY },
-    body: {
-      device_id: reading.device_id || DEVICE_ID,
-      sequence: reading.sequence || Date.now(),
-      timestamp: new Date().toISOString(),
-      temperature_c: Number(reading.temperature_c),
-      humidity_percent: Number(reading.humidity_percent),
-      luminosity_lux: Number(reading.luminosity_lux || 0),
-    },
-  });
 }

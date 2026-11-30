@@ -80,6 +80,19 @@ export async function migrate(db, { demoUser, demoDeviceId }) {
     ALTER TABLE device_access
       ADD COLUMN IF NOT EXISTS is_owner BOOLEAN NOT NULL DEFAULT FALSE;
 
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_device_access_single_owner
+      ON device_access(device_id) WHERE is_owner = TRUE;
+
+    CREATE TABLE IF NOT EXISTS device_pairings (
+      code_hash CHAR(64) PRIMARY KEY,
+      username VARCHAR(80) NOT NULL REFERENCES users(username) ON DELETE CASCADE,
+      expires_at TIMESTAMPTZ NOT NULL,
+      consumed_at TIMESTAMPTZ,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS device_pairings_user_expiry_idx
+      ON device_pairings(username, expires_at DESC);
+
     CREATE TABLE IF NOT EXISTS security_events (
       id BIGSERIAL PRIMARY KEY,
       actor_username VARCHAR(80) REFERENCES users(username) ON DELETE SET NULL,

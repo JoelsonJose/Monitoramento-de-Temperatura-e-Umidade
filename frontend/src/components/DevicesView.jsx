@@ -1,0 +1,144 @@
+import { useCallback, useEffect, useState } from 'react';
+import { api } from '../lib/api.js';
+import { formatDate } from '../lib/format.js';
+
+export default function DevicesView({ token, onPair, pairingRevision = 0, onNotice }) {
+  const [devices, setDevices] = useState([]);
+  const [pairingCode, setPairingCode] = useState('');
+  const [expiresAt, setExpiresAt] = useState(null);
+  const [shareUser, setShareUser] = useState({});
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  const reload = useCallback(async () => {
+    try {
+      const response = await api('/api/v1/devices', { token });
+      setDevices(response.devices || []);
+    } catch (err) {
+      setError(err.message);
+    }
+  }, [token]);
+
+  useEffect(() => { reload(); }, [reload, pairingRevision]);
+
+  async function createPairing() {
+    setBusy(true);
+    setError('');
+    try {
+      const response = await api('/api/v1/device-pairings', { method: 'POST', token });
+      setPairingCode(response.pairing_code);
+      setExpiresAt(response.expires_at);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function shareDevice(deviceId) {
+    const username = String(shareUser[deviceId] || '').trim();
+    if (!username) return;
+    setBusy(true);
+    setError('');
+    try {
+      await api(`/api/v1/devices/${encodeURIComponent(deviceId)}/shares`, {
+        method: 'POST', token, body: { username },
+      });
+      setShareUser((current) => ({ ...current, [deviceId]: '' }));
+      onNotice(`Acesso ao dispositivo ${deviceId} compartilhado com ${username}.`);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <main className="devices-page">
+      <header className="devices-heading">
+        <div>
+          <span className="eyebrow">CENTRAIS DE SENSORES</span>
+          <h1>Dispositivos</h1>
+          <p>Adicione uma ESP32 à sua conta ou compartilhe o acesso a uma central já cadastrada.</p>
+        </div>
+      </header>
+
+      {error ? <p className="device-error" role="alert">{error}</p> : null}
+
+      <section className="device-panel">
+        <div className="device-panel-heading">
+          <div>
+            <h2>Meus dispositivos</h2>
+            <p>Somente as centrais vinculadas à sua conta aparecem nesta lista.</p>
+          </div>
+          <button className="primary-btn" type="button" onClick={reload} disabled={busy}>Atualizar lista</button>
+        </div>
+        {devices.length ? (
+          <div className="device-list">
+            {devices.map((device) => (
+              <article className="device-row" key={device.device_id}>
+                <div className="device-row-main">
+                  <span className="device-icon" aria-hidden="true">⌁</span>
+                  <div>
+                    <strong>{device.name || 'Central de sensores'}</strong>
+                    <code>{device.device_id}</code>
+                    <small>Último contato: {formatDate(device.last_seen_at)}</small>
+                  </div>
+                </div>
+                {device.is_owner ? (
+                  <div className="device-share-form">
+                    <label htmlFor={`share-${device.device_id}`}>Compartilhar leitura com usuário</label>
+                    <div>
+                      <input
+                        id={`share-${device.device_id}`}
+                        value={shareUser[device.device_id] || ''}
+                        onChange={(event) => setShareUser((current) => ({ ...current, [device.device_id]: event.target.value }))}
+                        placeholder="nome de usuário"
+                        autoComplete="off"
+                      />
+                      <button type="button" onClick={() => shareDevice(device.device_id)} disabled={busy || !shareUser[device.device_id]?.trim()}>
+                        Compartilhar
+                      </button>
+                    </div>
+                    <small>O compartilhamento libera consulta das leituras e dos lotes, sem transferir a propriedade.</small>
+                  </div>
+                ) : <span className="device-shared-tag">Compartilhado com você</span>}
+              </article>
+            ))}
+          </div>
+        ) : (
+          <div className="device-empty">Sua conta ainda não tem uma central vinculada.</div>
+        )}
+      </section>
+
+      <section className="device-panel pairing-panel">
+        <span className="eyebrow">NOVO DISPOSITIVO</span>
+        <h2>Parear uma ESP32 por USB</h2>
+        <p>Gere um código temporário, conecte a ESP32-C3 por USB e envie o código. A placa precisa estar ligada ao Wi-Fi e com o firmware de pareamento atualizado.</p>
+        <div className="pairing-actions">
+          <button className="primary-btn" type="button" onClick={createPairing} disabled={busy}>
+            {pairingCode ? 'Gerar outro código' : 'Gerar código de pareamento'}
+          </button>
+          {pairingCode ? (
+            <button className="secondary-btn" type="button" onClick={() => onPair(pairingCode)} disabled={busy}>
+              Conectar USB e parear
+            </button>
+          ) : null}
+        </div>
+        {pairingCode ? (
+          <div className="pairing-code-box">
+            <span>Código válido até {formatDate(expiresAt)}</span>
+            <strong>{pairingCode}</strong>
+            <small>Use apenas na ESP32 que você está adicionando. O código expira em 10 minutos e só pode ser usado uma vez.</small>
+          </div>
+        ) : null}
+        <ol className="pairing-steps">
+          <li>Configure um identificador único para a ESP32 e a chave do dispositivo no arquivo local de credenciais.</li>
+          <li>Grave o firmware atualizado e deixe a placa conectada ao Wi-Fi.</li>
+          <li>Gere o código, clique em “Conectar USB e parear” e selecione a porta da ESP32.</li>
+        </ol>
+        <p className="device-note">Uma ESP32 que já pertence a outra conta não pode ser reivindicada por este fluxo. Peça ao proprietário atual para compartilhar o dispositivo com seu usuário.</p>
+      </section>
+    </main>
+  );
+}

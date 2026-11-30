@@ -8,9 +8,12 @@ The API is versioned under `/api/v1`. Local development listens on port 3000. Th
 | POST | `/api/v1/auth/register` | None | Create a read-only user and start that user's authenticator enrollment |
 | POST | `/api/v1/auth/token` | Username and password | Issue a one-hour HS256 bearer token |
 | POST | `/api/v1/ingest` | `X-Device-Key` | Validate and store a device reading (Temp, Humidity, Luminosity) |
+| POST | `/api/v1/device-pairings` | Bearer JWT | Gerar código de uso único, válido por 10 minutos, para um dispositivo sem proprietário |
+| POST | `/api/v1/devices/pair` | `X-Device-Key` e código de uso único | Cadastrar a ESP32 e associá-la como propriedade do usuário autenticado |
 | GET | `/api/v1/readings/latest` | Bearer JWT | Return the latest reading |
 | GET | `/api/v1/readings?limit=50&before=...` | Bearer JWT | Return paginated history |
 | GET | `/api/v1/devices` | Bearer JWT | List only devices explicitly associated with the current user |
+| POST | `/api/v1/devices/{device_id}/shares` | Bearer JWT, proprietário do dispositivo | Conceder acesso de leitura a outro usuário existente |
 | GET | `/api/v1/devices/{device_id}` | Bearer JWT with device access | Return device metadata and last contact |
 | GET | `/api/v1/devices/{device_id}/readings` | Bearer JWT with device access | Return up to 100 readings for that device |
 | GET | `/api/v1/lotes?apenas_com_selo=true` | Bearer JWT | List batches, with optional filter for certified batches only |
@@ -20,9 +23,15 @@ The API is versioned under `/api/v1`. Local development listens on port 3000. Th
 
 ### Account registration and two-factor setup
 
-`POST /api/v1/auth/register` accepts `{"username":"ana","password":"at-least-12-characters"}`. Usernames are normalized to lowercase and must contain 3-32 letters, numbers, dots, underscores or hyphens. Passwords require 12-256 characters and are stored as salted scrypt hashes. A new account receives the `viewer` role but **no device access**. It cannot see readings or device metadata until an administrator explicitly associates a device with that account; assignment currently requires an authorized database operation because there is no device-sharing screen/API yet. The initial migration removes old automatic grants to the configured demo device, retaining access for the configured demo owner.
+`POST /api/v1/auth/register` accepts `{"username":"ana","password":"at-least-12-characters"}`. Usernames are normalized to lowercase and must contain 3-32 letters, numbers, dots, underscores or hyphens. Passwords require 12-256 characters and are stored as salted scrypt hashes. A new account receives the `viewer` role but **no device access**. It cannot see readings or device metadata until an owner shares a device or the user pairs a new one through the **Dispositivos** screen. The initial migration removes old automatic grants to the configured demo device, retaining access for the configured demo owner.
 
 A successful registration returns HTTP 201 with a short-lived `setup_token`. Send it as a Bearer token to `POST /api/v1/auth/otp/setup` to receive a unique QR code and manual TOTP secret. Scan it in Microsoft Authenticator using **+ > Other account**, or another RFC 6238 compatible authenticator, then submit its six-digit code to `POST /api/v1/auth/otp/enable`. Eight one-time recovery codes are returned once. The authenticator generates codes locally; this flow does not send push notifications, email or SMS. Each account has its own TOTP secret. Registration is limited to five attempts per client address per 15 minutes.
+
+### Cadastro e compartilhamento de dispositivos
+
+A conta recém-cadastrada começa sem acesso a dispositivos. Na tela **Dispositivos**, o usuário autenticado pode gerar um código aleatório de pareamento, válido por 10 minutos. Conecte a ESP32-C3 ao computador por USB, selecione **Conectar USB e parear** e envie o código pela porta serial. O firmware precisa ter o manipulador serial `PAIR:<code>`, estar gravado na placa, usar um `DEVICE_ID` exclusivo, conter as credenciais de Wi-Fi e o `DEVICE_API_KEY` configurado, e conseguir acessar a API. O código é armazenado como hash SHA-256 e só pode ser usado uma vez. O pareamento só pode reivindicar um dispositivo que ainda não tenha proprietário.
+
+Se o dispositivo já pertencer a outra conta, o proprietário atual entra na aplicação e compartilha o acesso com o nome de usuário desejado, na mesma tela **Dispositivos**. Isso libera a consulta das leituras sem transferir a propriedade. A conta sem ESP associada ainda pode cadastrar lotes, mas não verá leituras até receber acesso a um dispositivo ou parear um novo. O pareamento por USB não configura Wi-Fi por Bluetooth; configure as credenciais locais e grave o firmware antes. No Render, a migração do PostgreSQL cria a tabela de pareamento e a restrição de proprietário único durante o deploy.
 
 `POST /api/v1/auth/token` verifies the stored password hash and then requires the account's TOTP code or a recovery code. The first successful login for the legacy environment-configured account upgrades its password to a scrypt hash. Registration errors: `400` invalid username/password, `409` username already taken, `429` rate limited, `503` security configuration missing.
 
