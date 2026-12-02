@@ -17,6 +17,8 @@ function parseLine(line) {
 export function useSerial(onReading, onPairing) {
   const [connected, setConnected] = useState(false);
   const [error, setError] = useState('');
+  const portRef = useRef(null);
+  const readerRef = useRef(null);
   const readingRef = useRef(onReading);
   const pairingRef = useRef(onPairing);
   readingRef.current = onReading;
@@ -27,9 +29,15 @@ export function useSerial(onReading, onPairing) {
       setError('Este navegador não oferece conexão por cabo USB. Use Chrome, Edge, Opera ou Brave.');
       return;
     }
+    if (portRef.current) {
+      setError('A porta USB já está aberta nesta aba. Desconecte a USB antes de iniciar outra conexão.');
+      return;
+    }
+    let port;
     try {
-      const port = await navigator.serial.requestPort();
+      port = await navigator.serial.requestPort();
       await port.open({ baudRate: 115200 });
+      portRef.current = port;
       if (typeof pairingCode === 'string' && pairingCode) {
         if (!port.writable) throw new Error('A porta USB não aceita envio de dados.');
         const writer = port.writable.getWriter();
@@ -44,6 +52,7 @@ export function useSerial(onReading, onPairing) {
       const decoder = new TextDecoderStream();
       const closed = port.readable.pipeTo(decoder.writable);
       const reader = decoder.readable.getReader();
+      readerRef.current = reader;
       let buffer = '';
       closed.catch(() => setConnected(false));
       while (true) {
@@ -58,13 +67,38 @@ export function useSerial(onReading, onPairing) {
           else if (reading) readingRef.current(reading);
         }
       }
-      setConnected(false);
     } catch (err) {
       if (err?.name !== 'NotFoundError') {
         setError(err?.message || 'Não foi possível abrir a porta da ESP32.');
       }
+    } finally {
+      const reader = readerRef.current;
+      readerRef.current = null;
+      if (reader) {
+        try { reader.releaseLock(); } catch {}
+      }
+      const activePort = portRef.current || port;
+      portRef.current = null;
+      setConnected(false);
+      if (activePort?.readable || activePort?.writable) {
+        try { await activePort.close(); } catch {}
+      }
     }
   }
 
-  return { connected, error, connect };
+  async function disconnect() {
+    const reader = readerRef.current;
+    if (reader) {
+      try { await reader.cancel(); } catch {}
+    }
+    const port = portRef.current;
+    if (port && !reader) {
+      try { await port.close(); } catch {}
+      portRef.current = null;
+      setConnected(false);
+    }
+    setError('');
+  }
+
+  return { connected, error, connect, disconnect };
 }

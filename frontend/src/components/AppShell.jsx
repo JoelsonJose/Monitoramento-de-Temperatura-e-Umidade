@@ -36,7 +36,7 @@ export default function AppShell({ token, profile, onLogout }) {
   }
 
   const connectionClass = dashboard.connection === 'offline' ? 'offline' : dashboard.connection === 'stale' ? 'stale' : dashboard.connection === 'usb' ? 'usb' : '';
-  const connectionLabel = dashboard.connection === 'usb' ? 'USB conectada' : dashboard.connection === 'offline' ? 'Sem conexão' : dashboard.connection === 'stale' ? 'Leitura desatualizada' : 'Conectado';
+  const connectionLabel = serial.connected ? 'USB aberta' : dashboard.connection === 'usb' ? 'USB conectada' : dashboard.connection === 'offline' ? 'Sem conexão' : dashboard.connection === 'stale' ? 'Leitura desatualizada' : 'Conectado';
 
   return (
     <Tabs.Root className="app-view" value={screen} onValueChange={setScreen}>
@@ -50,8 +50,9 @@ export default function AppShell({ token, profile, onLogout }) {
           </Tabs.List>
           <div className="top-actions">
             <span className="profile-pill">{isManager ? 'Gestor' : 'Operador'} · {profile.username}</span>
-            {isManager ? <button className="action-btn usb-btn" type="button" data-connected={serial.connected} onClick={() => serial.connect()}>
-              {serial.connected ? 'USB conectada' : 'Conectar cabo USB'}
+            {isManager ? <button className="action-btn usb-btn" type="button" data-connected={serial.connected}
+              onClick={() => { if (serial.connected) void serial.disconnect(); else void serial.connect(); }}>
+              {serial.connected ? 'Desconectar USB' : 'Conectar cabo USB'}
             </button> : null}
             {isManager ? <InstallButton /> : null}
             <span className={`connection-pill ${connectionClass}`}>
@@ -100,6 +101,7 @@ export default function AppShell({ token, profile, onLogout }) {
         <DevicesView
           token={token}
           pairingRevision={pairingRevision}
+          serialConnected={serial.connected}
           isManager={isManager}
           currentUsername={profile.username}
           onPair={(code) => { void serial.connect(code); }}

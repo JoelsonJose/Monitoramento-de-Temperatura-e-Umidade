@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api } from '../lib/api.js';
 import { formatDate } from '../lib/format.js';
 
-export default function DevicesView({ token, onPair, pairingRevision = 0, onNotice, isManager = false, currentUsername = '' }) {
+export default function DevicesView({ token, onPair, pairingRevision = 0, serialConnected = false, onNotice, isManager = false, currentUsername = '' }) {
   const [devices, setDevices] = useState([]);
   const [pairingCode, setPairingCode] = useState('');
   const [expiresAt, setExpiresAt] = useState(null);
@@ -209,8 +209,8 @@ export default function DevicesView({ token, onPair, pairingRevision = 0, onNoti
             {pairingCode ? 'Gerar outro código' : 'Gerar código de pareamento'}
           </button>
           {pairingCode ? (
-            <button className="secondary-btn" type="button" onClick={() => onPair(pairingCode)} disabled={busy}>
-              Conectar USB e parear
+            <button className="secondary-btn" type="button" onClick={() => onPair(pairingCode)} disabled={busy || serialConnected}>
+              {serialConnected ? 'USB já aberta' : 'Conectar USB e parear'}
             </button>
           ) : null}
         </div>
@@ -227,6 +227,7 @@ export default function DevicesView({ token, onPair, pairingRevision = 0, onNoti
           <li>Gere o código, clique em “Conectar USB e parear” e selecione a porta da ESP32.</li>
         </ol>
         <p className="device-note">Uma ESP32 que já pertence a outra conta não pode ser reivindicada por este fluxo. Peça ao proprietário atual para compartilhar o dispositivo com seu usuário.</p>
+        {serialConnected ? <p className="device-note">A conexão USB desta aba está aberta. Para tentar novamente, clique em “Desconectar USB” no topo, gere um código novo e conecte a placa uma única vez.</p> : null}
       </section>
     </main>
   );
