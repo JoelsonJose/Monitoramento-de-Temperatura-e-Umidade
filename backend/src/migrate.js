@@ -152,15 +152,18 @@ export async function migrate(db, { demoUser, demoDeviceId, unclaimDeviceId }) {
       [ownerSeedMigration]
     );
     if (!ownerSeedApplied.rowCount) {
-      await db.query(`
-        INSERT INTO device_access(username, device_id, is_owner)
-        SELECT $1, $2, TRUE
-        WHERE NOT EXISTS (
-          SELECT 1 FROM device_access WHERE device_id = $2 AND is_owner = TRUE
-        )
-        ON CONFLICT(username, device_id)
-        DO UPDATE SET can_read = TRUE, is_owner = TRUE
-      `, [demoUser, demoDeviceId]);
+      const currentOwner = await db.query(
+        'SELECT username FROM device_access WHERE device_id = $1 AND is_owner = TRUE LIMIT 1',
+        [demoDeviceId]
+      );
+      if (!currentOwner.rowCount) {
+        await db.query(`
+          INSERT INTO device_access(username, device_id, can_read, is_owner)
+          VALUES($1, $2, TRUE, TRUE)
+          ON CONFLICT(username, device_id)
+          DO UPDATE SET can_read = TRUE, is_owner = TRUE
+        `, [demoUser, demoDeviceId]);
+      }
       await db.query(
         'INSERT INTO app_migrations(migration_key) VALUES($1) ON CONFLICT DO NOTHING',
         [ownerSeedMigration]
