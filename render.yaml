@@ -20,6 +20,8 @@ services:
         generateValue: true
       - key: DEMO_USER
         sync: false
+      - key: BOOTSTRAP_MANAGER_USER
+        sync: false
       - key: DEMO_PASSWORD
         sync: false
       - key: DEMO_DEVICE_ID

@@ -1,4 +1,4 @@
-export async function migrate(db, { demoUser, demoDeviceId, unclaimDeviceId }) {
+export async function migrate(db, { demoUser, demoDeviceId, unclaimDeviceId, bootstrapManagerUser }) {
   await db.query(`
     CREATE TABLE IF NOT EXISTS devices (
       device_id VARCHAR(80) PRIMARY KEY,
@@ -119,6 +119,32 @@ export async function migrate(db, { demoUser, demoDeviceId, unclaimDeviceId }) {
     await db.query(`INSERT INTO users(username, role) VALUES($1, 'admin') ON CONFLICT(username) DO NOTHING`, [demoUser]);
   }
 
+  if (bootstrapManagerUser) {
+    const managerUsername = String(bootstrapManagerUser).trim().toLowerCase();
+    if (!/^[a-z0-9._-]{3,32}$/.test(managerUsername)) {
+      throw new Error('BOOTSTRAP_MANAGER_USER must be a valid registered username');
+    }
+    const bootstrapMigration = `20261202_bootstrap_manager_${managerUsername}`;
+    const bootstrapApplied = await db.query(
+      'SELECT 1 FROM app_migrations WHERE migration_key = $1',
+      [bootstrapMigration]
+    );
+    if (!bootstrapApplied.rowCount) {
+      const promoted = await db.query(
+        "UPDATE users SET role = 'admin' WHERE username = $1 RETURNING username",
+        [managerUsername]
+      );
+      if (promoted.rowCount) {
+        await db.query(
+          'INSERT INTO app_migrations(migration_key) VALUES($1) ON CONFLICT DO NOTHING',
+          [bootstrapMigration]
+        );
+      } else {
+        console.warn(`[Manga Trace] BOOTSTRAP_MANAGER_USER '${managerUsername}' ainda não está cadastrado; registre a conta antes de configurá-la como gestora.`);
+      }
+    }
+  }
+
   if (unclaimDeviceId) {
     if (!/^[A-Za-z0-9._-]{3,80}$/.test(unclaimDeviceId)) {
       throw new Error('UNCLAIM_DEVICE_ID must be a valid device identifier');
@@ -143,12 +169,29 @@ export async function migrate(db, { demoUser, demoDeviceId, unclaimDeviceId }) {
 
   if (demoUser && demoDeviceId) {
     await db.query(`INSERT INTO devices(device_id) VALUES($1) ON CONFLICT(device_id) DO NOTHING`, [demoDeviceId]);
-    await db.query(`
-      INSERT INTO device_access(username, device_id, is_owner)
-      VALUES($1, $2, TRUE)
-      ON CONFLICT(username, device_id)
-      DO UPDATE SET is_owner = TRUE
-    `, [demoUser, demoDeviceId]);
+
+    // Faz o vínculo inicial apenas uma vez. Depois que um gestor desvincular a
+    // placa pela interface, reinícios do serviço não devem reassociá-la.
+    const ownerSeedMigration = `20261202_seed_demo_device_owner_${demoDeviceId}`;
+    const ownerSeedApplied = await db.query(
+      'SELECT 1 FROM app_migrations WHERE migration_key = $1',
+      [ownerSeedMigration]
+    );
+    if (!ownerSeedApplied.rowCount) {
+      await db.query(`
+        INSERT INTO device_access(username, device_id, is_owner)
+        SELECT $1, $2, TRUE
+        WHERE NOT EXISTS (
+          SELECT 1 FROM device_access WHERE device_id = $2 AND is_owner = TRUE
+        )
+        ON CONFLICT(username, device_id)
+        DO UPDATE SET can_read = TRUE, is_owner = TRUE
+      `, [demoUser, demoDeviceId]);
+      await db.query(
+        'INSERT INTO app_migrations(migration_key) VALUES($1) ON CONFLICT DO NOTHING',
+        [ownerSeedMigration]
+      );
+    }
 
     // Revoga uma única vez os acessos de leitura que o cadastro antigo concedia
     // automaticamente à ESP32 principal. A partir daqui, só o usuário configurado

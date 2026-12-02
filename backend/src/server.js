@@ -71,6 +71,7 @@ const registrationRateLimit = createRateLimiter({ limite: 5, janelaMs: 15 * 60_0
 function createInMemoryDb() {
   console.log('[Manga Trace] Modo Plug & Play Local (Banco em Memória ativo com 5 lotes pré-carregados).');
   const demoUsername = process.env.DEMO_USER || 'demo';
+  let demoDeviceOwner = demoUsername;
   const usersState = {
     demo: {
       username: 'demo',
@@ -214,14 +215,13 @@ function createInMemoryDb() {
       if (sql.includes('SELECT 1')) return { rowCount: 1, rows: [{ '?column?': 1 }] };
       if (sql.includes('SELECT d.device_id')) {
         const [username, deviceId] = params;
-        const user = usersState[username];
-        if (user?.role === 'admin' && (!deviceId || deviceId === 'esp32c3-01')) {
-          return { rowCount: 1, rows: [{ device_id: 'esp32c3-01', name: 'ESP32-C3 Manga Trace', last_seen_at: new Date().toISOString() }] };
+        if (username === demoDeviceOwner && (!deviceId || deviceId === 'esp32c3-01')) {
+          return { rowCount: 1, rows: [{ device_id: 'esp32c3-01', name: 'ESP32-C3 Manga Trace', last_seen_at: new Date().toISOString(), is_owner: true }] };
         }
         return { rowCount: 0, rows: [] };
       }
       if (sql.includes('SELECT r.device_id') && sql.includes('ORDER BY r.received_at DESC, r.id DESC LIMIT 1')) {
-        if (usersState[params[0]]?.role !== 'admin') return { rowCount: 0, rows: [] };
+        if (params[0] !== demoDeviceOwner) return { rowCount: 0, rows: [] };
         const latest = readingsState[readingsState.length - 1];
         return { rowCount: 1, rows: [{ ...latest, received_at: latest.received_at || latest.timestamp, last_seen_at: latest.timestamp }] };
       }
@@ -247,7 +247,7 @@ function createInMemoryDb() {
       if (sql.includes('INSERT INTO devices')) return { rowCount: 1, rows: [] };
       if (sql.includes('FROM readings r JOIN device_access')) {
         const username = params[params.length - 1];
-        if (usersState[username]?.role !== 'admin') return { rowCount: 0, rows: [] };
+        if (username !== demoDeviceOwner) return { rowCount: 0, rows: [] };
         const limit = Number((params.length === 3 ? params[1] : params[0]) || 50);
         const rows = readingsState.slice(-limit).reverse();
         return { rowCount: rows.length, rows };
@@ -360,6 +360,11 @@ function createInMemoryDb() {
         const rows = Object.values(usersState).map(({ username, role }) => ({ username, role, created_at: null }));
         return { rowCount: rows.length, rows };
       }
+      if (sql.startsWith('DELETE FROM device_access WHERE device_id = $1')) {
+        const wasOwned = demoDeviceOwner === params[0];
+        demoDeviceOwner = null;
+        return { rowCount: wasOwned ? 1 : 0, rows: wasOwned ? [{ device_id: params[0] }] : [] };
+      }
       if (sql.includes('FROM users')) {
         const username = params[0];
         let u = usersState[username];
@@ -408,9 +413,8 @@ function createInMemoryDb() {
       if (sql.includes('FROM device_access')) {
         const username = params[0];
         const devId = params[1];
-        const user = usersState[username];
-        if (user && (!devId || devId === 'esp32c3-01')) {
-          return { rowCount: 1, rows: [{ username, device_id: 'esp32c3-01', is_owner: user.role === 'admin', can_read: true }] };
+        if (username === demoDeviceOwner && (!devId || devId === 'esp32c3-01')) {
+          return { rowCount: 1, rows: [{ username, device_id: 'esp32c3-01', is_owner: true, can_read: true }] };
         }
         return { rowCount: 0, rows: [] };
       }
@@ -1210,6 +1214,30 @@ async function handler(req, res, db = (activeDb || pool), env = process.env) {
       return reply(res, 200, { devices: result.rows });
     }
 
+    const unlinkDeviceRoute = /^\/api\/v1\/devices\/([^/]+)$/.exec(url.pathname);
+    if (req.method === 'DELETE' && unlinkDeviceRoute) {
+      const identity = verifyToken(bearer(req), env.JWT_SECRET);
+      if (!identity) return reply(res, 401, { error: 'Bearer token required or expired' });
+      if (await buscarPerfil(db, identity.sub) !== 'gestor') {
+        return reply(res, 403, { error: 'Apenas gestores podem desvincular dispositivos' });
+      }
+
+      const deviceId = decodeURIComponent(unlinkDeviceRoute[1]);
+      const ownership = await db.query(
+        `SELECT device_id FROM device_access
+         WHERE username = $1 AND device_id = $2 AND is_owner = TRUE`,
+        [identity.sub, deviceId]
+      );
+      if (!ownership.rowCount) {
+        return reply(res, 403, { error: 'Somente o proprietário pode desvincular esta central' });
+      }
+
+      // Remove vínculos e compartilhamentos; mantém cadastro, lotes e leituras
+      // para que a central possa ser pareada por outra conta sem perder histórico.
+      await db.query('DELETE FROM device_access WHERE device_id = $1', [deviceId]);
+      return reply(res, 200, { unlinked: true, device_id: deviceId });
+    }
+
     const deviceShareRoute = /^\/api\/v1\/devices\/([^/]+)\/shares$/.exec(url.pathname);
     if (req.method === 'POST' && deviceShareRoute) {
       const identity = verifyToken(bearer(req), env.JWT_SECRET);
@@ -1629,6 +1657,7 @@ async function start() {
       demoUser: process.env.DEMO_USER,
       demoDeviceId,
       unclaimDeviceId: process.env.UNCLAIM_DEVICE_ID,
+      bootstrapManagerUser: process.env.BOOTSTRAP_MANAGER_USER,
     });
     activeDb = poolInstance;
     console.log('[Manga Trace] Conectado ao banco PostgreSQL.');

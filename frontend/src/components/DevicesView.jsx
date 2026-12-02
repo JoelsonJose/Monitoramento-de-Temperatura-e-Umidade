@@ -82,6 +82,29 @@ export default function DevicesView({ token, onPair, pairingRevision = 0, onNoti
     }
   }
 
+  async function unlinkDevice(device) {
+    const confirmed = window.confirm(
+      `Desvincular ${device.device_id}? O acesso desta e das demais contas será removido, mas o cadastro e o histórico de leituras serão preservados. Depois, outra conta poderá parear a ESP32.`
+    );
+    if (!confirmed) return;
+
+    setBusy(true);
+    setError('');
+    try {
+      await api(`/api/v1/devices/${encodeURIComponent(device.device_id)}`, {
+        method: 'DELETE', token,
+      });
+      setPairingCode('');
+      setExpiresAt(null);
+      onNotice(`Dispositivo ${device.device_id} desvinculado. O histórico foi preservado e a ESP32 pode ser pareada por outra conta.`);
+      await reload();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <main className="devices-page">
       <header className="devices-heading">
@@ -130,6 +153,10 @@ export default function DevicesView({ token, onPair, pairingRevision = 0, onNoti
                       </button>
                     </div>
                     <small>O compartilhamento libera consulta das leituras e dos lotes, sem transferir a propriedade da ESP32.</small>
+                    <button className="unlink-device-btn" type="button" onClick={() => unlinkDevice(device)} disabled={busy}>
+                      Desvincular e liberar ESP32
+                    </button>
+                    <small>Remove os acessos das contas, preserva o histórico e permite parear a central em outra conta.</small>
                   </div>
                 ) : <span className="device-shared-tag">Compartilhado com você</span>}
               </article>
