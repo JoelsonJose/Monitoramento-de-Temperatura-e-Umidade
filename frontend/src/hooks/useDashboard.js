@@ -103,8 +103,13 @@ export function useDashboard(token, screen, onUnauthorized, isManager = true) {
   useEffect(() => {
     if (isManager) refresh();
     const timer = setInterval(async () => {
-      if (isManager && screenRef.current === 'dashboard') {
+      const activeScreen = screenRef.current;
+      if (isManager && activeScreen === 'dashboard') {
         refresh();
+        await refreshLotsAndQuality();
+      } else if (activeScreen === 'lotes') {
+        // Recalcula a etapa aberta também na Gestão de Lotes (inclui operadores).
+        // A API persiste o percentual calculado e a tabela reflete as novas leituras.
         await refreshLotsAndQuality();
       }
     }, 10000);
