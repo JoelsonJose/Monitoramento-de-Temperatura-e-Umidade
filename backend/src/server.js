@@ -1677,6 +1677,11 @@ export function createApiServer({ db, env = process.env } = {}) {
 }
 
 async function start() {
+  const databaseUrl = process.env.DATABASE_URL?.trim();
+  if (process.env.NODE_ENV === 'production' && !databaseUrl) {
+    throw new Error('DATABASE_URL é obrigatório em produção; inicialização em memória foi bloqueada para proteger os dados das contas.');
+  }
+
   const poolInstance = new Pool({ connectionString: process.env.DATABASE_URL, connectionTimeoutMillis: 1500 });
   try {
     await poolInstance.query('SELECT 1');
@@ -1692,7 +1697,12 @@ async function start() {
     activeDb = poolInstance;
     console.log('[Manga Trace] Conectado ao banco PostgreSQL.');
   } catch (err) {
-    console.warn(`[Manga Trace] PostgreSQL indisponível (${err.message}). Ativando banco em memória Plug & Play.`);
+    if (databaseUrl) {
+      await poolInstance.end().catch(() => {});
+      console.error(`[Manga Trace] PostgreSQL configurado, mas indisponível. Servidor não será iniciado para evitar perda de contas: ${err.message}`);
+      throw err;
+    }
+    console.warn(`[Manga Trace] DATABASE_URL não configurado; usando banco em memória apenas para desenvolvimento local (${err.message}).`);
     activeDb = createInMemoryDb();
   }
 
