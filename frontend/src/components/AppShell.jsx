@@ -102,6 +102,7 @@ export default function AppShell({ token, profile, onLogout }) {
           token={token}
           pairingRevision={pairingRevision}
           serialConnected={serial.connected}
+          onClaimed={async () => { await dashboard.refresh(); await dashboard.reloadLotes(); }}
           isManager={isManager}
           currentUsername={profile.username}
           onPair={(code) => { void serial.connect(code); }}

@@ -381,6 +381,17 @@ function createInMemoryDb() {
         const found = params[0] === 'esp32c3-01';
         return { rowCount: found ? 1 : 0, rows: found ? [{ device_id: params[0] }] : [] };
       }
+      if (sql.includes('SELECT username FROM device_access WHERE device_id = $1 AND is_owner = TRUE')) {
+        const owned = demoDeviceOwner && params[0] === 'esp32c3-01';
+        return { rowCount: owned ? 1 : 0, rows: owned ? [{ username: demoDeviceOwner }] : [] };
+      }
+      if (sql.includes('INSERT INTO device_access(username, device_id, can_read, is_owner)') && sql.includes('VALUES($1, $2, TRUE, TRUE)')) {
+        if (demoDeviceOwner && demoDeviceOwner !== params[0]) {
+          throw Object.assign(new Error('Device already has an owner'), { code: '23505' });
+        }
+        demoDeviceOwner = params[0];
+        return { rowCount: 1, rows: [{ username: params[0], device_id: params[1] }] };
+      }
       if (sql.includes('FROM users')) {
         const username = params[0];
         let u = usersState[username];
@@ -1249,6 +1260,46 @@ async function handler(req, res, db = (activeDb || pool), env = process.env) {
         WHERE a.username = $1 AND a.can_read = TRUE
         ORDER BY d.device_id`, [identity.sub]);
       return reply(res, 200, { devices: result.rows });
+    }
+
+    const claimDeviceRoute = /^\/api\/v1\/devices\/([^/]+)\/claim$/.exec(url.pathname);
+    if (req.method === 'POST' && claimDeviceRoute) {
+      const identity = verifyToken(bearer(req), env.JWT_SECRET);
+      if (!identity) return reply(res, 401, { error: 'Bearer token required or expired' });
+      if (await buscarPerfil(db, identity.sub) !== 'gestor') {
+        return reply(res, 403, { error: 'Apenas gestores podem vincular dispositivos sem proprietário' });
+      }
+
+      const deviceId = decodeURIComponent(claimDeviceRoute[1]);
+      const device = await db.query('SELECT device_id FROM devices WHERE device_id = $1', [deviceId]);
+      if (!device.rowCount) return reply(res, 404, { error: 'Dispositivo não encontrado' });
+
+      const owner = await db.query(
+        'SELECT username FROM device_access WHERE device_id = $1 AND is_owner = TRUE LIMIT 1',
+        [deviceId]
+      );
+      if (owner.rowCount) {
+        if (owner.rows[0].username === identity.sub) {
+          return reply(res, 200, { claimed: true, device_id: deviceId, already_owned: true });
+        }
+        return reply(res, 409, { error: `Dispositivo já pertence à conta ${owner.rows[0].username}` });
+      }
+
+      try {
+        await db.query(`
+          INSERT INTO device_access(username, device_id, can_read, is_owner)
+          VALUES($1, $2, TRUE, TRUE)
+          ON CONFLICT(username, device_id)
+          DO UPDATE SET can_read = TRUE, is_owner = TRUE
+        `, [identity.sub, deviceId]);
+      } catch (error) {
+        if (error?.code === '23505') {
+          return reply(res, 409, { error: 'Outro usuário vinculou este dispositivo ao mesmo tempo. Atualize a lista.' });
+        }
+        throw error;
+      }
+
+      return reply(res, 200, { claimed: true, device_id: deviceId });
     }
 
     const unlinkDeviceRoute = /^\/api\/v1\/devices\/([^/]+)$/.exec(url.pathname);

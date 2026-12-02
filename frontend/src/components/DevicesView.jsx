@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api } from '../lib/api.js';
 import { formatDate } from '../lib/format.js';
 
-export default function DevicesView({ token, onPair, pairingRevision = 0, serialConnected = false, onNotice, isManager = false, currentUsername = '' }) {
+export default function DevicesView({ token, onPair, onClaimed, pairingRevision = 0, serialConnected = false, onNotice, isManager = false, currentUsername = '' }) {
   const [devices, setDevices] = useState([]);
   const [pairingCode, setPairingCode] = useState('');
   const [expiresAt, setExpiresAt] = useState(null);
@@ -105,6 +105,23 @@ export default function DevicesView({ token, onPair, pairingRevision = 0, serial
     }
   }
 
+  async function claimDevice(device) {
+    setBusy(true);
+    setError('');
+    try {
+      await api(`/api/v1/devices/${encodeURIComponent(device.device_id)}/claim`, {
+        method: 'POST', token,
+      });
+      onNotice(`ESP32 ${device.device_id} vinculada à conta ${currentUsername}.`);
+      await reload();
+      await onClaimed?.();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <main className="devices-page">
       <header className="devices-heading">
@@ -155,9 +172,14 @@ export default function DevicesView({ token, onPair, pairingRevision = 0, serial
                     <small>O compartilhamento libera consulta das leituras e dos lotes, sem transferir a propriedade da ESP32.</small>
                   </div>
                 ) : (
-                  <span className="device-shared-tag">
-                    {device.owner_username ? `Proprietário: ${device.owner_username}` : 'Sem proprietário · disponível para pareamento'}
-                  </span>
+                  <div className="device-shared-tag">
+                    <span>{device.owner_username ? `Proprietário: ${device.owner_username}` : 'Sem proprietário · disponível para vínculo'}</span>
+                    {isManager && !device.owner_username ? (
+                      <button className="secondary-btn" type="button" onClick={() => claimDevice(device)} disabled={busy}>
+                        Vincular à minha conta
+                      </button>
+                    ) : null}
+                  </div>
                 )}
                 {isManager && device.owner_username ? (
                   <div className="device-unlink-action">
@@ -226,7 +248,7 @@ export default function DevicesView({ token, onPair, pairingRevision = 0, serial
           <li>Grave o firmware atualizado e deixe a placa conectada ao Wi-Fi.</li>
           <li>Gere o código, clique em “Conectar USB e parear” e selecione a porta da ESP32.</li>
         </ol>
-        <p className="device-note">Uma ESP32 que já pertence a outra conta não pode ser reivindicada por este fluxo. Peça ao proprietário atual para compartilhar o dispositivo com seu usuário.</p>
+        <p className="device-note">Use o pareamento por USB para registrar uma central nova. Para uma central já cadastrada e sem proprietário, o Gestor pode vinculá-la à própria conta na lista acima.</p>
         {serialConnected ? <p className="device-note">A conexão USB desta aba está aberta. Para tentar novamente, clique em “Desconectar USB” no topo, gere um código novo e conecte a placa uma única vez.</p> : null}
       </section>
     </main>
