@@ -168,7 +168,7 @@ export default function LotesView({ token, lotes, onChanged, onNotice, isOperato
         <div>
           <span className="eyebrow">Gestão de lotes</span>
           <h1>Lotes de manga</h1>
-          <p>{isOperator ? 'Acompanhe os lotes e registre as etapas operacionais autorizadas.' : 'Cadastre, edite e acompanhe a certificação de cada lote.'}</p>
+          <p>{isOperator ? 'Cadastre e gerencie os lotes das centrais compartilhadas com sua conta.' : 'Cadastre, edite e acompanhe a certificação de cada lote.'}</p>
         </div>
         <div className="header-actions">
           <div className="stat-row">
@@ -176,7 +176,7 @@ export default function LotesView({ token, lotes, onChanged, onNotice, isOperato
             <span className="stat-chip rejected">{counts.reprovado} reprovados</span>
             <span className="stat-chip pending">{counts.em_analise} em análise</span>
           </div>
-          {!isOperator ? <button className="action-btn primary-btn" type="button" onClick={openNew}>Novo lote</button> : null}
+          <button className="action-btn primary-btn" type="button" onClick={openNew}>Novo lote</button>
         </div>
       </div>
 
@@ -236,15 +236,15 @@ export default function LotesView({ token, lotes, onChanged, onNotice, isOperato
                             : isOperator
                               ? <button className="btn-colher" type="button" onClick={() => setPendingClose(lote)}>Retirar da câmara</button>
                               : <span className="colhido-tag">Na câmara fria</span>}
-                        {!isOperator ? <>
-                          <button className="btn-edit" type="button" onClick={() => openEdit(lote)}>Editar</button>
-                          <button className="btn-del" type="button" onClick={() => setPendingDelete(lote)}>Excluir</button>
-                        </> : null}
+                        <button className="btn-edit" type="button" onClick={() => openEdit(lote)}>Editar</button>
+                        <button className="btn-del" type="button" onClick={() => setPendingDelete(lote)}>Excluir</button>
                       </div>
                     </td>
                   </tr>
                 );
-              }) : <tr><td className="empty-row" colSpan={8}>Nenhum lote encontrado para os filtros selecionados.</td></tr>}
+              }) : <tr><td className="empty-row" colSpan={8}>{isOperator && lotes.length === 0
+                ? 'Nenhum lote acessível. Peça ao gestor para compartilhar a central de sensores com sua conta.'
+                : 'Nenhum lote encontrado para os filtros selecionados.'}</td></tr>}
             </tbody>
           </table>
         </div>

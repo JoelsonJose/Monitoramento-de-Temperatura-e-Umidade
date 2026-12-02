@@ -156,7 +156,7 @@ export default function DevicesView({ token, onPair, onClaimed, pairingRevision 
                 </div>
                 {device.is_owner ? (
                   <div className="device-share-form">
-                    <label htmlFor={`share-${device.device_id}`}>Compartilhar leitura com usuário</label>
+                    <label htmlFor={`share-${device.device_id}`}>Compartilhar central e lotes com usuário</label>
                     <div>
                       <input
                         id={`share-${device.device_id}`}
@@ -169,7 +169,7 @@ export default function DevicesView({ token, onPair, onClaimed, pairingRevision 
                         Compartilhar
                       </button>
                     </div>
-                    <small>O compartilhamento libera consulta das leituras e dos lotes, sem transferir a propriedade da ESP32.</small>
+                    <small>Libera consulta das métricas e o gerenciamento dos lotes desta central, sem transferir a propriedade da ESP32.</small>
                   </div>
                 ) : (
                   <div className="device-shared-tag">
@@ -219,7 +219,7 @@ export default function DevicesView({ token, onPair, onClaimed, pairingRevision 
           </div>)}
           {!users.length ? <p className="device-empty">Nenhuma conta encontrada.</p> : null}
         </div>
-        <p className="device-note">Para dar acesso à ESP32, compartilhe o dispositivo com o nome da conta. A propriedade e o vínculo da placa não mudam.</p>
+        <p className="device-note">Compartilhe a central com a conta operadora para que ela veja e gerencie os lotes vinculados. A propriedade e o vínculo da placa não mudam.</p>
       </section> : null}
 
       <section className="device-panel pairing-panel">

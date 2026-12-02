@@ -515,8 +515,10 @@ async function buscarPerfil(db, username) {
 
 function operadorPodeAcessar(method, pathname) {
   if (method === 'GET' && pathname === '/api/v1/lotes') return true;
+  if (method === 'POST' && pathname === '/api/v1/lotes') return true;
   if (method === 'GET' && /^\/api\/v1\/lotes\/\d+\/qualidade$/.test(pathname)) return true;
   if (method === 'POST' && /^\/api\/v1\/lotes\/\d+\/(colher|encerrar)$/.test(pathname)) return true;
+  if (['PUT', 'PATCH', 'DELETE'].includes(method) && /^\/api\/v1\/lotes\/\d+$/.test(pathname)) return true;
   return false;
 }
 const LIVE_COMPLIANCE_WINDOW = 20;
