@@ -320,6 +320,14 @@ function createInMemoryDb() {
           if (!found.data_colheita) found.data_colheita = params[0] || new Date().toISOString();
           found.percentual_pomar = params[2] ?? found.percentual_pomar;
         }
+        if (sql.includes("etapa_atual = 'pomar'") && sql.includes('data_colheita = NULL')) {
+          found.etapa_atual = 'pomar';
+          found.data_colheita = null;
+          found.data_fim = null;
+          found.percentual_estoque = 0;
+          found.percentual_conformidade = 0;
+          found.status_selo = 'em_analise';
+        }
         if (sql.includes('data_fim = $1, status_selo = $2')) {
           found.data_fim = params[0];
           found.status_selo = params[1];
@@ -1672,6 +1680,15 @@ if (!possuiAcesso) {
         return reply(res, 404, { error: 'Lote não encontrado' });
       }
       const body = await bodyJson(req);
+      if (body.voltar_ao_pomar === true) {
+        const result = await db.query(`
+          UPDATE lotes SET etapa_atual = 'pomar', data_colheita = NULL, data_fim = NULL,
+            percentual_estoque = 0, percentual_conformidade = 0, status_selo = 'em_analise'
+          WHERE id_lote = $1 RETURNING *
+        `, [loteId]);
+        if (!result.rowCount) return reply(res, 404, { error: 'Lote não encontrado' });
+        return reply(res, 200, { lote: result.rows[0], message: 'Lote reaberto no Pomar. A conformidade voltará a acompanhar as leituras recentes.' });
+      }
       const updates = [];
       const values = [];
       let idx = 1;

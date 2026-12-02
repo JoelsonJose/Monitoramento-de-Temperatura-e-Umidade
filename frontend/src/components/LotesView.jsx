@@ -48,6 +48,7 @@ export default function LotesView({ token, lotes, onChanged, onNotice, isOperato
   const [pendingDelete, setPendingDelete] = useState(null);
   const [pendingHarvest, setPendingHarvest] = useState(null);
   const [pendingClose, setPendingClose] = useState(null);
+  const [pendingReturn, setPendingReturn] = useState(null);
   const [busy, setBusy] = useState(false);
 
   const filtered = useMemo(() => lotes.filter((lote) => {
@@ -162,6 +163,23 @@ export default function LotesView({ token, lotes, onChanged, onNotice, isOperato
     }
   }
 
+  async function returnToOrchard() {
+    if (!pendingReturn) return;
+    setBusy(true);
+    try {
+      await api(`/api/v1/lotes/${pendingReturn.id_lote}`, {
+        method: 'PATCH', token, body: { voltar_ao_pomar: true },
+      });
+      setPendingReturn(null);
+      onNotice(`Lote ${pendingReturn.codigo_lote} reaberto no Pomar. A conformidade voltou a ser calculada pelas leituras recentes.`);
+      await onChanged();
+    } catch (error) {
+      onNotice(error.message, true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <main className="crud-main">
       <div className="crud-page-head">
@@ -236,6 +254,11 @@ export default function LotesView({ token, lotes, onChanged, onNotice, isOperato
                             : isOperator
                               ? <button className="btn-colher" type="button" onClick={() => setPendingClose(lote)}>Retirar da câmara</button>
                               : <span className="colhido-tag">Na câmara fria</span>}
+                        {lote.etapa_atual === 'estoque' ? (
+                          <button className="btn-edit" type="button" onClick={() => setPendingReturn(lote)}>
+                            {lote.data_fim ? 'Reabrir no pomar' : 'Voltar ao pomar'}
+                          </button>
+                        ) : null}
                         <button className="btn-edit" type="button" onClick={() => openEdit(lote)}>Editar</button>
                         <button className="btn-del" type="button" onClick={() => setPendingDelete(lote)}>Excluir</button>
                       </div>
@@ -332,6 +355,15 @@ export default function LotesView({ token, lotes, onChanged, onNotice, isOperato
         busy={busy}
         onOpenChange={(open) => { if (!open) setPendingClose(null); }}
         onConfirm={closeLot}
+      />
+      <ConfirmDialog
+        open={Boolean(pendingReturn)}
+        title={pendingReturn?.data_fim ? 'Reabrir lote no Pomar?' : 'Voltar lote ao Pomar?'}
+        description={`O lote ${pendingReturn?.codigo_lote || ''} voltará para a etapa Pomar. O resultado da Câmara Fria e a data de encerramento serão limpos; as leituras históricas serão preservadas e o percentual do Pomar será recalculado.`}
+        confirmLabel="Voltar ao Pomar"
+        busy={busy}
+        onOpenChange={(open) => { if (!open) setPendingReturn(null); }}
+        onConfirm={returnToOrchard}
       />
     </main>
   );
