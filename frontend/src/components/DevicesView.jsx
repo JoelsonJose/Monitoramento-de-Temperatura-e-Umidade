@@ -179,7 +179,7 @@ export default function DevicesView({ token, onPair, pairingRevision = 0, onNoti
         <div className="device-panel-heading">
           <div>
             <h2>Perfis da equipe</h2>
-            <p>Novas contas começam como operadoras. Gestores podem alterar o perfil por aqui.</p>
+            <p>Confira os perfis escolhidos no cadastro. Gestores também podem ajustá-los por aqui.</p>
           </div>
           <button className="primary-btn" type="button" onClick={reloadUsers} disabled={busy}>Atualizar usuários</button>
         </div>

@@ -1,4 +1,4 @@
-export async function migrate(db, { demoUser, demoDeviceId, unclaimDeviceId, bootstrapManagerUser }) {
+export async function migrate(db, { demoUser, demoDeviceId, unclaimDeviceId }) {
   await db.query(`
     CREATE TABLE IF NOT EXISTS devices (
       device_id VARCHAR(80) PRIMARY KEY,
@@ -117,32 +117,6 @@ export async function migrate(db, { demoUser, demoDeviceId, unclaimDeviceId, boo
 
   if (demoUser) {
     await db.query(`INSERT INTO users(username, role) VALUES($1, 'admin') ON CONFLICT(username) DO NOTHING`, [demoUser]);
-  }
-
-  if (bootstrapManagerUser) {
-    const managerUsername = String(bootstrapManagerUser).trim().toLowerCase();
-    if (!/^[a-z0-9._-]{3,32}$/.test(managerUsername)) {
-      throw new Error('BOOTSTRAP_MANAGER_USER must be a valid registered username');
-    }
-    const bootstrapMigration = `20261202_bootstrap_manager_${managerUsername}`;
-    const bootstrapApplied = await db.query(
-      'SELECT 1 FROM app_migrations WHERE migration_key = $1',
-      [bootstrapMigration]
-    );
-    if (!bootstrapApplied.rowCount) {
-      const promoted = await db.query(
-        "UPDATE users SET role = 'admin' WHERE username = $1 RETURNING username",
-        [managerUsername]
-      );
-      if (promoted.rowCount) {
-        await db.query(
-          'INSERT INTO app_migrations(migration_key) VALUES($1) ON CONFLICT DO NOTHING',
-          [bootstrapMigration]
-        );
-      } else {
-        console.warn(`[Manga Trace] BOOTSTRAP_MANAGER_USER '${managerUsername}' ainda não está cadastrado; registre a conta antes de configurá-la como gestora.`);
-      }
-    }
   }
 
   if (unclaimDeviceId) {

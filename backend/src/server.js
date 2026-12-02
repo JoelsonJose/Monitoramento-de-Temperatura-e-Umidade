@@ -832,13 +832,19 @@ async function handler(req, res, db = (activeDb || pool), env = process.env) {
         return reply(res, 503, { error: 'Account security is not configured' });
       }
 
+      const requestedProfile = body.role === undefined ? 'operador' : body.role;
+      if (!['gestor', 'operador'].includes(requestedProfile)) {
+        return reply(res, 400, { error: 'Perfil inválido' });
+      }
+
       const passwordHash = await hashPassword(password);
+      const storedRole = requestedProfile === 'gestor' ? 'admin' : 'viewer';
       const created = await db.query(
         `INSERT INTO users(username, password_hash, role)
-         VALUES($1, $2, 'viewer')
+         VALUES($1, $2, $3)
          ON CONFLICT(username) DO NOTHING
          RETURNING username`,
-        [username, passwordHash]
+        [username, passwordHash, storedRole]
       );
       if (!created.rowCount) return reply(res, 409, { error: 'Username is already registered' });
 
@@ -851,6 +857,7 @@ async function handler(req, res, db = (activeDb || pool), env = process.env) {
       return reply(res, 201, {
         setup_required: true,
         setup_token: setupToken,
+        role: requestedProfile,
         message: 'Account created. Set up your authenticator to finish registration.'
       });
     }
@@ -1681,7 +1688,6 @@ async function start() {
       demoUser: process.env.DEMO_USER,
       demoDeviceId,
       unclaimDeviceId: process.env.UNCLAIM_DEVICE_ID,
-      bootstrapManagerUser: process.env.BOOTSTRAP_MANAGER_USER,
     });
     activeDb = poolInstance;
     console.log('[Manga Trace] Conectado ao banco PostgreSQL.');

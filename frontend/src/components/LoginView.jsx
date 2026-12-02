@@ -13,6 +13,7 @@ export default function LoginView({ onAuthenticated }) {
   const [challengeToken, setChallengeToken] = useState('');
   const [setupToken, setSetupToken] = useState('');
   const [setupUsername, setSetupUsername] = useState('');
+  const [setupRole, setSetupRole] = useState('operador');
   const [qrCode, setQrCode] = useState('');
   const [secret, setSecret] = useState('');
   const [recoveryCodes, setRecoveryCodes] = useState([]);
@@ -26,14 +27,16 @@ export default function LoginView({ onAuthenticated }) {
     setChallengeToken('');
     setSetupToken('');
     setSetupUsername('');
+    setSetupRole('operador');
     setQrCode('');
     setSecret('');
     setRecoveryCodes([]);
   }
 
-  async function beginOtpSetup(token, username = '') {
+  async function beginOtpSetup(token, username = '', role = 'operador') {
     setSetupToken(token);
     setSetupUsername(username);
+    setSetupRole(role);
     setStep('setup');
     setStatus('Carregando configuração do autenticador…');
     const setup = await api('/api/v1/auth/otp/setup', { method: 'POST', token });
@@ -91,10 +94,10 @@ export default function LoginView({ onAuthenticated }) {
     try {
       const body = await api('/api/v1/auth/register', {
         method: 'POST',
-        body: { username: form.get('username'), password },
+        body: { username: form.get('username'), password, role: form.get('role') },
       });
       if (!body.setup_required || !body.setup_token) throw new Error('Não foi possível iniciar a configuração do autenticador.');
-      await beginOtpSetup(body.setup_token, String(form.get('username') || '').trim());
+      await beginOtpSetup(body.setup_token, String(form.get('username') || '').trim(), body.role || 'operador');
     } catch (err) {
       setStatus(err.message);
       setError(true);
@@ -190,10 +193,16 @@ export default function LoginView({ onAuthenticated }) {
                 </>
               ) : (
                 <>
-                  <p className="login-hint">Crie seu usuário e senha. Em seguida, configure o autenticador no seu próprio celular. Não é necessário e-mail ou número de telefone.</p>
+                  <p className="login-hint">Crie seu usuário, escolha o perfil e configure o autenticador no seu próprio celular. Não é necessário e-mail ou número de telefone.</p>
                   <form onSubmit={submitRegistration}>
                     <Field id="register-username" label="Usuário">
                       <input id="register-username" name="username" autoComplete="username" minLength={3} maxLength={32} pattern="[A-Za-z0-9._-]+" title="Use de 3 a 32 letras, números, ponto, hífen ou sublinhado." required />
+                    </Field>
+                    <Field id="register-role" label="Perfil da conta">
+                      <select id="register-role" name="role" defaultValue="operador" required>
+                        <option value="operador">Operador — gestão de lotes</option>
+                        <option value="gestor">Gestor — painel, dispositivos e lotes</option>
+                      </select>
                     </Field>
                     <Field id="register-password" label="Senha (mínimo 12 caracteres)">
                       <input id="register-password" name="password" type="password" autoComplete="new-password" minLength={12} maxLength={256} required />
@@ -234,7 +243,7 @@ export default function LoginView({ onAuthenticated }) {
           {step === 'setup' ? (
             <form onSubmit={submitSetup}>
               <p className="callout setup">
-                {setupUsername ? <>Este autenticador será vinculado somente à conta <strong>{setupUsername}</strong>. </> : null}
+                {setupUsername ? <>Conta <strong>{setupUsername}</strong> · perfil <strong>{setupRole === 'gestor' ? 'Gestor' : 'Operador'}</strong>. Este autenticador será vinculado somente a essa conta. </> : null}
                 No Microsoft Authenticator, toque em +, escolha “Outra conta” e escaneie o QR Code. O app gera um código de 6 dígitos no celular; não enviamos código por push, e-mail ou SMS.
               </p>
               <div className="qr-wrap">
