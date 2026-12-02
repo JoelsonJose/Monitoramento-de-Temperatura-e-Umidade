@@ -2,13 +2,14 @@ import { useCallback, useEffect, useState } from 'react';
 import { api } from '../lib/api.js';
 import { formatDate } from '../lib/format.js';
 
-export default function DevicesView({ token, onPair, pairingRevision = 0, onNotice }) {
+export default function DevicesView({ token, onPair, pairingRevision = 0, onNotice, isManager = false, currentUsername = '' }) {
   const [devices, setDevices] = useState([]);
   const [pairingCode, setPairingCode] = useState('');
   const [expiresAt, setExpiresAt] = useState(null);
   const [shareUser, setShareUser] = useState({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [users, setUsers] = useState([]);
 
   const reload = useCallback(async () => {
     try {
@@ -20,6 +21,34 @@ export default function DevicesView({ token, onPair, pairingRevision = 0, onNoti
   }, [token]);
 
   useEffect(() => { reload(); }, [reload, pairingRevision]);
+
+  const reloadUsers = useCallback(async () => {
+    if (!isManager) return;
+    try {
+      const response = await api('/api/v1/users', { token });
+      setUsers(response.users || []);
+    } catch (err) {
+      setError(err.message);
+    }
+  }, [isManager, token]);
+
+  useEffect(() => { reloadUsers(); }, [reloadUsers]);
+
+  async function updateRole(username, role) {
+    setBusy(true);
+    setError('');
+    try {
+      await api(`/api/v1/users/${encodeURIComponent(username)}/role`, {
+        method: 'PATCH', token, body: { role },
+      });
+      onNotice(`Perfil de ${username} atualizado para ${role}.`);
+      await reloadUsers();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function createPairing() {
     setBusy(true);
@@ -100,7 +129,7 @@ export default function DevicesView({ token, onPair, pairingRevision = 0, onNoti
                         Compartilhar
                       </button>
                     </div>
-                    <small>O compartilhamento libera consulta das leituras e dos lotes, sem transferir a propriedade.</small>
+                    <small>O compartilhamento libera consulta das leituras e dos lotes, sem transferir a propriedade da ESP32.</small>
                   </div>
                 ) : <span className="device-shared-tag">Compartilhado com você</span>}
               </article>
@@ -110,6 +139,31 @@ export default function DevicesView({ token, onPair, pairingRevision = 0, onNoti
           <div className="device-empty">Sua conta ainda não tem uma central vinculada.</div>
         )}
       </section>
+
+      {isManager ? <section className="device-panel team-panel">
+        <div className="device-panel-heading">
+          <div>
+            <h2>Perfis da equipe</h2>
+            <p>Novas contas começam como operadoras. Gestores podem alterar o perfil por aqui.</p>
+          </div>
+          <button className="primary-btn" type="button" onClick={reloadUsers} disabled={busy}>Atualizar usuários</button>
+        </div>
+        <div className="team-list">
+          {users.map((user) => <div className="team-row" key={user.username}>
+            <strong>{user.username}</strong>
+            <span>{user.role === 'gestor' ? 'Gestor' : 'Operador'}</span>
+            {user.username === currentUsername
+              ? <small>Seu próprio perfil</small>
+              : <select aria-label={`Perfil de ${user.username}`} value={user.role} disabled={busy}
+                  onChange={(event) => updateRole(user.username, event.target.value)}>
+                  <option value="operador">Operador</option>
+                  <option value="gestor">Gestor</option>
+                </select>}
+          </div>)}
+          {!users.length ? <p className="device-empty">Nenhuma conta encontrada.</p> : null}
+        </div>
+        <p className="device-note">Para dar acesso à ESP32, compartilhe o dispositivo com o nome da conta. A propriedade e o vínculo da placa não mudam.</p>
+      </section> : null}
 
       <section className="device-panel pairing-panel">
         <span className="eyebrow">NOVO DISPOSITIVO</span>

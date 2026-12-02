@@ -96,7 +96,9 @@ test('perguntarAoAgente não vaza a chave nem o corpo do provedor em erros', asy
 
 async function iniciarServidor(t, envExtra = {}) {
   const env = { JWT_SECRET: 'test-secret-at-least-32-characters', DEVICE_API_KEY: 'k', ...envExtra };
-  const server = createApiServer({ db: { query: async () => ({ rows: [], rowCount: 0 }) }, env });
+  const server = createApiServer({ db: { query: async sql => sql.includes('SELECT role FROM users')
+    ? ({ rows: [{ role: 'admin' }], rowCount: 1 })
+    : ({ rows: [], rowCount: 0 }) }, env });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   t.after(() => new Promise(resolve => server.close(resolve)));
   return { base: `http://127.0.0.1:${server.address().port}`, env };

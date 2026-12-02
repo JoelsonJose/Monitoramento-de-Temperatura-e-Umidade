@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../lib/api.js';
 import { applyFilter, countBySeal } from '../lib/format.js';
 
-export function useDashboard(token, screen, onUnauthorized) {
+export function useDashboard(token, screen, onUnauthorized, isManager = true) {
   const [connection, setConnection] = useState('online');
   const [notice, setNotice] = useState(null);
   const [latest, setLatest] = useState(null);
@@ -101,15 +101,15 @@ export function useDashboard(token, screen, onUnauthorized) {
   }, [reloadLotes, listRevision]);
 
   useEffect(() => {
-    refresh();
+    if (isManager) refresh();
     const timer = setInterval(async () => {
-      if (screenRef.current === 'dashboard') {
+      if (isManager && screenRef.current === 'dashboard') {
         refresh();
         await refreshLotsAndQuality();
       }
     }, 10000);
     return () => clearInterval(timer);
-  }, [refresh, refreshLotsAndQuality]);
+  }, [refresh, refreshLotsAndQuality, isManager]);
 
   useEffect(() => {
     const visible = applyFilter(lotes, filter);

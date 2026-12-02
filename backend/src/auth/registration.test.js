@@ -18,6 +18,10 @@ function authDb() {
     users,
     deviceAccess,
     async query(sql, params = []) {
+      if (sql.includes('SELECT role FROM users')) {
+        const user = users.get(params[0]);
+        return { rowCount: user ? 1 : 0, rows: user ? [{ role: user.role }] : [] };
+      }
       if (sql.includes('INSERT INTO users(username, password_hash, role)')) {
         const [username, passwordHash] = params;
         if (users.has(username)) return { rowCount: 0, rows: [] };
@@ -175,11 +179,11 @@ test('registration creates a viewer with its own TOTP enrollment and password', 
   const aliceToken = signToken('alice.team', 'test-secret-at-least-32-characters');
   const aliceHeaders = { authorization: `Bearer ${aliceToken}` };
   const aliceLatest = await fetch(`${base}/api/v1/readings/latest`, { headers: aliceHeaders });
-  assert.deepEqual((await aliceLatest.json()).reading, null);
+  assert.equal(aliceLatest.status, 403);
   const aliceHistory = await fetch(`${base}/api/v1/readings?limit=50`, { headers: aliceHeaders });
-  assert.deepEqual((await aliceHistory.json()).readings, []);
+  assert.equal(aliceHistory.status, 403);
   const aliceDevices = await fetch(`${base}/api/v1/devices`, { headers: aliceHeaders });
-  assert.deepEqual((await aliceDevices.json()).devices, []);
+  assert.equal(aliceDevices.status, 403);
   const deniedDevice = await fetch(`${base}/api/v1/devices/esp32c3-01`, { headers: aliceHeaders });
   assert.equal(deniedDevice.status, 403);
 

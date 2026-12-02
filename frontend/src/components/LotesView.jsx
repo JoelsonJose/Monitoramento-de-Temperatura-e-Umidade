@@ -38,7 +38,7 @@ function formFromLote(lote) {
   };
 }
 
-export default function LotesView({ token, lotes, onChanged, onNotice }) {
+export default function LotesView({ token, lotes, onChanged, onNotice, isOperator = false }) {
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState('todos');
   const [etapa, setEtapa] = useState('todas');
@@ -47,6 +47,7 @@ export default function LotesView({ token, lotes, onChanged, onNotice }) {
   const [editorOpen, setEditorOpen] = useState(false);
   const [pendingDelete, setPendingDelete] = useState(null);
   const [pendingHarvest, setPendingHarvest] = useState(null);
+  const [pendingClose, setPendingClose] = useState(null);
   const [busy, setBusy] = useState(false);
 
   const filtered = useMemo(() => lotes.filter((lote) => {
@@ -146,13 +147,28 @@ export default function LotesView({ token, lotes, onChanged, onNotice }) {
     }
   }
 
+  async function closeLot() {
+    if (!pendingClose) return;
+    setBusy(true);
+    try {
+      await api(`/api/v1/lotes/${pendingClose.id_lote}/encerrar`, { method: 'POST', token });
+      setPendingClose(null);
+      onNotice(`Lote ${pendingClose.codigo_lote} encerrado. O resultado do selo foi congelado.`);
+      await onChanged();
+    } catch (error) {
+      onNotice(error.message, true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <main className="crud-main">
       <div className="crud-page-head">
         <div>
           <span className="eyebrow">Gestão de lotes</span>
           <h1>Lotes de manga</h1>
-          <p>Cadastre, edite e acompanhe a certificação de cada lote.</p>
+          <p>{isOperator ? 'Acompanhe os lotes e registre as etapas operacionais autorizadas.' : 'Cadastre, edite e acompanhe a certificação de cada lote.'}</p>
         </div>
         <div className="header-actions">
           <div className="stat-row">
@@ -160,7 +176,7 @@ export default function LotesView({ token, lotes, onChanged, onNotice }) {
             <span className="stat-chip rejected">{counts.reprovado} reprovados</span>
             <span className="stat-chip pending">{counts.em_analise} em análise</span>
           </div>
-          <button className="action-btn primary-btn" type="button" onClick={openNew}>Novo lote</button>
+          {!isOperator ? <button className="action-btn primary-btn" type="button" onClick={openNew}>Novo lote</button> : null}
         </div>
       </div>
 
@@ -213,11 +229,17 @@ export default function LotesView({ token, lotes, onChanged, onNotice }) {
                     <td><span className={`selo-badge-sm ${tone.tone}`}>{tone.compact}</span></td>
                     <td>
                       <div className="actions">
-                        {lote.etapa_atual === 'pomar'
-                          ? <button className="btn-colher" type="button" onClick={() => setPendingHarvest(lote)}>Colher</button>
-                          : <span className="colhido-tag">Colhido</span>}
-                        <button className="btn-edit" type="button" onClick={() => openEdit(lote)}>Editar</button>
-                        <button className="btn-del" type="button" onClick={() => setPendingDelete(lote)}>Excluir</button>
+                        {lote.data_fim
+                          ? <span className="colhido-tag">Encerrado</span>
+                          : lote.etapa_atual === 'pomar'
+                            ? <button className="btn-colher" type="button" onClick={() => setPendingHarvest(lote)}>Colher</button>
+                            : isOperator
+                              ? <button className="btn-colher" type="button" onClick={() => setPendingClose(lote)}>Retirar da câmara</button>
+                              : <span className="colhido-tag">Na câmara fria</span>}
+                        {!isOperator ? <>
+                          <button className="btn-edit" type="button" onClick={() => openEdit(lote)}>Editar</button>
+                          <button className="btn-del" type="button" onClick={() => setPendingDelete(lote)}>Excluir</button>
+                        </> : null}
                       </div>
                     </td>
                   </tr>
@@ -301,6 +323,15 @@ export default function LotesView({ token, lotes, onChanged, onNotice }) {
         busy={busy}
         onOpenChange={(open) => { if (!open) setPendingHarvest(null); }}
         onConfirm={harvest}
+      />
+      <ConfirmDialog
+        open={Boolean(pendingClose)}
+        title="Encerrar monitoramento do lote?"
+        description={`O lote ${pendingClose?.codigo_lote || ''} sairá da câmara fria e o resultado final será registrado.`}
+        confirmLabel="Encerrar lote"
+        busy={busy}
+        onOpenChange={(open) => { if (!open) setPendingClose(null); }}
+        onConfirm={closeLot}
       />
     </main>
   );

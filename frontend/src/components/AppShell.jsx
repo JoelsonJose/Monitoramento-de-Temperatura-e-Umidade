@@ -10,11 +10,12 @@ import { useNotice } from './Notice.jsx';
 import { useSerial } from '../hooks/useSerial.js';
 import { useDashboard } from '../hooks/useDashboard.js';
 
-export default function AppShell({ token, onLogout }) {
-  const [screen, setScreen] = useState('dashboard');
+export default function AppShell({ token, profile, onLogout }) {
+  const isManager = profile.role === 'gestor';
+  const [screen, setScreen] = useState(isManager ? 'dashboard' : 'lotes');
   const [pairingRevision, setPairingRevision] = useState(0);
   const notify = useNotice();
-  const dashboard = useDashboard(token, screen, onLogout);
+  const dashboard = useDashboard(token, screen, onLogout, isManager);
   const serial = useSerial(async (reading) => {
     dashboard.showUsbReading(reading);
   }, (event) => {
@@ -43,15 +44,16 @@ export default function AppShell({ token, onLogout }) {
         <div className="topbar-inner">
           <Brand />
           <Tabs.List className="header-nav" aria-label="Navegação">
-            <Tabs.Trigger className="nav-tab" value="dashboard">Painel</Tabs.Trigger>
+            {isManager ? <Tabs.Trigger className="nav-tab" value="dashboard">Painel</Tabs.Trigger> : null}
             <Tabs.Trigger className="nav-tab" value="lotes">Gestão de lotes</Tabs.Trigger>
-            <Tabs.Trigger className="nav-tab" value="devices">Dispositivos</Tabs.Trigger>
+            {isManager ? <Tabs.Trigger className="nav-tab" value="devices">Dispositivos</Tabs.Trigger> : null}
           </Tabs.List>
           <div className="top-actions">
-            <button className="action-btn usb-btn" type="button" data-connected={serial.connected} onClick={() => serial.connect()}>
+            <span className="profile-pill">{isManager ? 'Gestor' : 'Operador'} · {profile.username}</span>
+            {isManager ? <button className="action-btn usb-btn" type="button" data-connected={serial.connected} onClick={() => serial.connect()}>
               {serial.connected ? 'USB conectada' : 'Conectar cabo USB'}
-            </button>
-            <InstallButton />
+            </button> : null}
+            {isManager ? <InstallButton /> : null}
             <span className={`connection-pill ${connectionClass}`}>
               <i className="connection-dot" />
               <span>{connectionLabel}</span>
@@ -60,8 +62,8 @@ export default function AppShell({ token, onLogout }) {
           </div>
         </div>
       </header>
-      {serial.error ? <p className="notice error" role="alert">{serial.error}</p> : null}
-      <Tabs.Content value="dashboard">
+      {isManager && serial.error ? <p className="notice error" role="alert">{serial.error}</p> : null}
+      {isManager ? <Tabs.Content value="dashboard">
         <DashboardView
           reading={dashboard.latest}
           readings={dashboard.readings}
@@ -81,10 +83,11 @@ export default function AppShell({ token, onLogout }) {
           onRecalculate={dashboard.recalculate}
           onChangeStage={changeStage}
         />
-      </Tabs.Content>
+      </Tabs.Content> : null}
       <Tabs.Content value="lotes">
         <LotesView
           token={token}
+          isOperator={!isManager}
           lotes={dashboard.allLotes}
           onChanged={async () => {
             await dashboard.reloadLotes();
@@ -93,15 +96,17 @@ export default function AppShell({ token, onLogout }) {
           onNotice={notify}
         />
       </Tabs.Content>
-      <Tabs.Content value="devices">
+      {isManager ? <Tabs.Content value="devices">
         <DevicesView
           token={token}
           pairingRevision={pairingRevision}
+          isManager={isManager}
+          currentUsername={profile.username}
           onPair={(code) => { void serial.connect(code); }}
           onNotice={notify}
         />
-      </Tabs.Content>
-      <ChatWidget token={token} />
+      </Tabs.Content> : null}
+      {isManager ? <ChatWidget token={token} /> : null}
     </Tabs.Root>
   );
 }

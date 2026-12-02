@@ -268,7 +268,7 @@ function createInMemoryDb() {
         return { rowCount: 1, rows: [{ username }] };
       }
       if (sql.includes('FROM lotes l')) {
-        if (usersState[params[0]]?.role !== 'admin') return { rowCount: 0, rows: [] };
+        if (!usersState[params[0]]) return { rowCount: 0, rows: [] };
         if (sql.includes("status_selo = 'aprovado'")) {
           const comSelo = lotesState.filter(l => l.status_selo === 'aprovado');
           return { rowCount: comSelo.length, rows: comSelo };
@@ -356,6 +356,10 @@ function createInMemoryDb() {
         found.data_fim = params[6];
         return { rowCount: 1, rows: [found] };
       }
+      if (sql.includes('SELECT username, role, created_at FROM users')) {
+        const rows = Object.values(usersState).map(({ username, role }) => ({ username, role, created_at: null }));
+        return { rowCount: rows.length, rows };
+      }
       if (sql.includes('FROM users')) {
         const username = params[0];
         let u = usersState[username];
@@ -375,7 +379,9 @@ function createInMemoryDb() {
           u = { username, role: 'viewer', password_hash: null, otp_enabled: false, otp_secret_encrypted: null, otp_last_step: null, recovery_codes_hash: [] };
           usersState[username] = u;
         }
-        if (sql.includes('password_hash = $2')) {
+        if (sql.includes('SET role = $2')) {
+          u.role = params[1];
+        } else if (sql.includes('password_hash = $2')) {
           u.password_hash = params[1];
         } else if (sql.includes('otp_secret_encrypted = $2')) {
           u.otp_secret_encrypted = params[1];
@@ -465,6 +471,22 @@ async function verificarAcessoLote(db, username, loteId, exigirProprietario = fa
   `, [loteId, username]);
 
   return result.rowCount > 0;
+}
+
+function nomePerfil(role) {
+  return role === 'admin' || role === 'gestor' ? 'gestor' : 'operador';
+}
+
+async function buscarPerfil(db, username) {
+  const result = await db.query('SELECT role FROM users WHERE username = $1', [username]);
+  return result.rowCount ? nomePerfil(result.rows[0].role) : null;
+}
+
+function operadorPodeAcessar(method, pathname) {
+  if (method === 'GET' && pathname === '/api/v1/lotes') return true;
+  if (method === 'GET' && /^\/api\/v1\/lotes\/\d+\/qualidade$/.test(pathname)) return true;
+  if (method === 'POST' && /^\/api\/v1\/lotes\/\d+\/(colher|encerrar)$/.test(pathname)) return true;
+  return false;
 }
 const LIVE_COMPLIANCE_WINDOW = 20;
 
@@ -722,6 +744,52 @@ async function handler(req, res, db = (activeDb || pool), env = process.env) {
     if (req.method === 'GET' && url.pathname === '/health') {
       await db.query('SELECT 1');
       return reply(res, 200, { status: 'ok', database: 'connected' });
+    }
+
+    if (req.method === 'GET' && url.pathname === '/api/v1/auth/me') {
+      const identity = verifyToken(bearer(req), env.JWT_SECRET);
+      if (!identity) return reply(res, 401, { error: 'Bearer token required or expired' });
+      const role = await buscarPerfil(db, identity.sub);
+      if (!role) return reply(res, 401, { error: 'User not found' });
+      return reply(res, 200, { username: identity.sub, role });
+    }
+
+    // Cadastro público sempre cria operador. Somente um gestor pode promover
+    // contas, evitando que qualquer pessoa se conceda acesso administrativo.
+    if (req.method === 'GET' && url.pathname === '/api/v1/users') {
+      const identity = verifyToken(bearer(req), env.JWT_SECRET);
+      if (!identity) return reply(res, 401, { error: 'Bearer token required or expired' });
+      if (await buscarPerfil(db, identity.sub) !== 'gestor') return reply(res, 403, { error: 'Apenas gestores podem administrar usuários' });
+      const result = await db.query('SELECT username, role, created_at FROM users ORDER BY username');
+      return reply(res, 200, { users: result.rows.map(user => ({ ...user, role: nomePerfil(user.role) })) });
+    }
+
+    const userRoleRoute = /^\/api\/v1\/users\/([a-z0-9._-]+)\/role$/.exec(url.pathname);
+    if (req.method === 'PATCH' && userRoleRoute) {
+      const identity = verifyToken(bearer(req), env.JWT_SECRET);
+      if (!identity) return reply(res, 401, { error: 'Bearer token required or expired' });
+      if (await buscarPerfil(db, identity.sub) !== 'gestor') return reply(res, 403, { error: 'Apenas gestores podem administrar usuários' });
+      const username = userRoleRoute[1];
+      if (username === identity.sub) return reply(res, 400, { error: 'Você não pode alterar o próprio perfil por esta tela' });
+      const body = await bodyJson(req);
+      const role = body.role === 'gestor' ? 'admin' : body.role === 'operador' ? 'viewer' : null;
+      if (!role) return reply(res, 400, { error: 'Perfil inválido' });
+      const result = await db.query('UPDATE users SET role = $2 WHERE username = $1 RETURNING username, role', [username, role]);
+      if (!result.rowCount) return reply(res, 404, { error: 'Usuário não encontrado' });
+      return reply(res, 200, { user: { ...result.rows[0], role: nomePerfil(result.rows[0].role) } });
+    }
+
+    if (url.pathname.startsWith('/api/v1/') &&
+        !url.pathname.startsWith('/api/v1/auth/') &&
+        url.pathname !== '/api/v1/ingest' &&
+        url.pathname !== '/api/v1/devices/pair') {
+      const identity = verifyToken(bearer(req), env.JWT_SECRET);
+      if (!identity) return reply(res, 401, { error: 'Bearer token required or expired' });
+      const role = await buscarPerfil(db, identity.sub);
+      if (!role) return reply(res, 401, { error: 'User not found' });
+      if (role === 'operador' && !operadorPodeAcessar(req.method, url.pathname)) {
+        return reply(res, 403, { error: 'Operadores têm acesso somente à gestão operacional de lotes' });
+      }
     }
 
   
@@ -1260,32 +1328,28 @@ async function handler(req, res, db = (activeDb || pool), env = process.env) {
         WHERE username = $1
           AND device_id = $2
           AND can_read = TRUE
-          AND is_owner = TRUE
         LIMIT 1
       `, [identity.sub, deviceId]);
 
       if (acesso.rowCount === 0) {
         logSecurityBlock('IDOR_DEVICE', 'Criação negada: usuário não possui acesso ao dispositivo informado', { username: identity.sub, device_id: deviceId }, env);
         return reply(res, 403, {
-          error: 'Você não tem permissão para criar lotes neste dispositivo'
+          error: 'Você não tem acesso a este dispositivo'
         });
       }
       
-      const possuiPropriedade = await db.query(`
+      const possuiAcesso = await db.query(`
         SELECT 1
         FROM device_access
         WHERE username = $1
           AND device_id = $2
           AND can_read = TRUE
-          AND is_owner = TRUE
         LIMIT 1
       `, [identity.sub, deviceId]);
 
-      if (!possuiPropriedade.rowCount) {
-        logSecurityBlock('IDOR_DEVICE', 'Criação negada: usuário não é proprietário do dispositivo informado', { username: identity.sub, device_id: deviceId }, env);
-        return reply(res, 403, {
-          error: 'Você não tem permissão para criar lotes neste dispositivo.'
-        });
+      if (!possuiAcesso.rowCount) {
+        logSecurityBlock('IDOR_DEVICE', 'Criação negada: usuário não tem acesso ao dispositivo informado', { username: identity.sub, device_id: deviceId }, env);
+        return reply(res, 403, { error: 'Você não tem acesso a este dispositivo.' });
       }
 
       const result = await db.query(`
@@ -1368,12 +1432,12 @@ async function handler(req, res, db = (activeDb || pool), env = process.env) {
       const identity = verifyToken(bearer(req), env.JWT_SECRET);
       if (!identity) return reply(res, 401, { error: 'Bearer token required or expired' });
       const loteId = Number(loteEtapaMatch[1]);
-      const possuiPropriedade = await verificarAcessoLote(
-        db, identity.sub, loteId, true
+      const possuiAcesso = await verificarAcessoLote(
+        db, identity.sub, loteId
       );
 
-      if (!possuiPropriedade) {
-        logSecurityBlock('IDOR_LOTE', 'Alteração negada: usuário não é proprietário do lote', { username: identity.sub, lote_id: loteId, operacao: 'PUT' }, env);
+      if (!possuiAcesso) {
+        logSecurityBlock('IDOR_LOTE', 'Alteração negada: usuário não tem acesso ao lote', { username: identity.sub, lote_id: loteId, operacao: 'PUT' }, env);
         return reply(res, 404, { error: 'Lote não encontrado' });
       }
       const body = await bodyJson(req);
@@ -1399,12 +1463,12 @@ async function handler(req, res, db = (activeDb || pool), env = process.env) {
       const identity = verifyToken(bearer(req), env.JWT_SECRET);
       if (!identity) return reply(res, 401, { error: 'Bearer token required or expired' });
       const loteId = Number(loteEtapaMatch[1]);
-      const possuiPropriedade = await verificarAcessoLote(
-        db, identity.sub, loteId, true
+      const possuiAcesso = await verificarAcessoLote(
+        db, identity.sub, loteId
       );
 
-      if (!possuiPropriedade) {
-        logSecurityBlock('IDOR_LOTE', 'Alteração negada: usuário não é proprietário do lote', { username: identity.sub, lote_id: loteId, operacao: 'PUT' }, env);
+      if (!possuiAcesso) {
+        logSecurityBlock('IDOR_LOTE', 'Alteração negada: usuário não tem acesso ao lote', { username: identity.sub, lote_id: loteId, operacao: 'DELETE' }, env);
         return reply(res, 404, { error: 'Lote não encontrado' });
       }
       const result = await db.query(`DELETE FROM lotes WHERE id_lote = $1 RETURNING id_lote`, [loteId]);
@@ -1417,15 +1481,14 @@ async function handler(req, res, db = (activeDb || pool), env = process.env) {
       const identity = verifyToken(bearer(req), env.JWT_SECRET);
       if (!identity) return reply(res, 401, { error: 'Bearer token required or expired' });
       const loteId = Number(loteColherMatch[1]);
-      const possuiPropriedade = await verificarAcessoLote(
+      const possuiAcesso = await verificarAcessoLote(
         db,
         identity.sub,
-        loteId,
-        true
+        loteId
       );
 
-if (!possuiPropriedade) {
-  logSecurityBlock('IDOR_LOTE', 'Comando de colheita negado: usuário não é proprietário do lote', { username: identity.sub, lote_id: loteId, operacao: 'COLHER' }, env);
+if (!possuiAcesso) {
+  logSecurityBlock('IDOR_LOTE', 'Comando de colheita negado: usuário não tem acesso ao lote', { username: identity.sub, lote_id: loteId, operacao: 'COLHER' }, env);
   return reply(res, 404, { error: 'Lote não encontrado' });
 }
       const now = new Date().toISOString();
@@ -1451,8 +1514,8 @@ if (!possuiPropriedade) {
       const identity = verifyToken(bearer(req), env.JWT_SECRET);
       if (!identity) return reply(res, 401, { error: 'Bearer token required or expired' });
       const loteId = Number(loteEncerrarMatch[1]);
-      if (!await verificarAcessoLote(db, identity.sub, loteId, true)) {
-        logSecurityBlock('IDOR_LOTE', 'Encerramento negado: usuário não é proprietário do lote', { username: identity.sub, lote_id: loteId }, env);
+      if (!await verificarAcessoLote(db, identity.sub, loteId)) {
+        logSecurityBlock('IDOR_LOTE', 'Encerramento negado: usuário não tem acesso ao lote', { username: identity.sub, lote_id: loteId }, env);
         return reply(res, 404, { error: 'Lote não encontrado' });
       }
       const loteRes = await db.query('SELECT * FROM lotes WHERE id_lote = $1', [loteId]);
@@ -1488,12 +1551,12 @@ if (!possuiPropriedade) {
       const identity = verifyToken(bearer(req), env.JWT_SECRET);
       if (!identity) return reply(res, 401, { error: 'Bearer token required or expired' });
       const loteId = Number(loteEtapaMatch[1]);
-      const possuiPropriedade = await verificarAcessoLote(
-        db, identity.sub, loteId, true
+      const possuiAcesso = await verificarAcessoLote(
+        db, identity.sub, loteId
       );
 
-      if (!possuiPropriedade) {
-        logSecurityBlock('IDOR_LOTE', 'Alteração negada: usuário não é proprietário do lote', { username: identity.sub, lote_id: loteId, operacao: 'PUT' }, env);
+      if (!possuiAcesso) {
+        logSecurityBlock('IDOR_LOTE', 'Alteração negada: usuário não tem acesso ao lote', { username: identity.sub, lote_id: loteId, operacao: 'PATCH' }, env);
         return reply(res, 404, { error: 'Lote não encontrado' });
       }
       const body = await bodyJson(req);

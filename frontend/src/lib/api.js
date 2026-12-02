@@ -15,6 +15,11 @@ const messages = {
   'Pairing code is invalid, expired, or already used': 'O código expirou ou já foi usado. Gere um novo código e tente novamente.',
   'Device already has an owner; ask the owner to share access': 'Esta central já pertence a outra conta. Peça ao proprietário para compartilhar o acesso.',
   'Only the device owner can share access': 'Somente o proprietário da central pode compartilhar o acesso.',
+  'Only users with device access can share it': 'A conta precisa ter acesso ao dispositivo para compartilhá-lo.',
+  'Apenas gestores podem administrar usuários': 'Apenas gestores podem alterar os perfis da equipe.',
+  'Perfil inválido': 'O perfil selecionado não é válido.',
+  'Você não pode alterar o próprio perfil por esta tela': 'Para evitar perder seu acesso, não é possível alterar o próprio perfil por aqui.',
+  'Operadores têm acesso somente à gestão operacional de lotes': 'Seu perfil de operador permite acessar somente a gestão operacional de lotes.',
   'Target user not found': 'Não encontrei uma conta com esse nome de usuário.',
   'Device is already assigned to your account': 'Esta central já está vinculada à sua conta.',
 };

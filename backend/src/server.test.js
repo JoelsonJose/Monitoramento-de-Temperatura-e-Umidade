@@ -111,6 +111,7 @@ function mockDb() {
   return {
     async query(sql, params = []) {
       if (sql.includes('SELECT 1')) return { rowCount: 1, rows: [{ '?column?': 1 }] };
+      if (sql.includes('SELECT role FROM users')) return { rowCount: 1, rows: [{ role: 'admin' }] };
       if (sql.includes('SELECT d.device_id')) {
         if (params[0] === 'demo' && params[1] === 'esp32c3-01') {
           return { rowCount: 1, rows: [{ device_id: params[1], name: 'ESP32-C3 Manga Trace', last_seen_at: '2026-11-16T10:00:00Z' }] };

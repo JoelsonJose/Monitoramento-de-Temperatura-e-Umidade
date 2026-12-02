@@ -77,6 +77,8 @@ h1, h2, h3, p { margin-top: 0; }
 .topbar-inner { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 78px; }
 .top-actions, .header-actions { display: flex; align-items: center; gap: 11px; flex-wrap: wrap; }
 .header-nav { display: flex; align-items: center; gap: 5px; background: #edf3eb; padding: 4px; border-radius: 12px; }
+.profile-pill { border-radius: 999px; padding: 7px 11px; background: #eaf4ee; color: var(--green-dark); font-size: 11px; font-weight: 750; white-space: nowrap; }
+.app-loading { min-height: 100vh; display: grid; place-items: center; color: var(--green-dark); font-weight: 700; }
 .nav-tab, .chart-tab, .filter-pill {
   display: inline-flex; align-items: center; gap: 8px; border: 0; background: transparent; color: #55695c;
   border-radius: 9px; font-weight: 750;
@@ -330,6 +332,11 @@ tbody tr:last-child td { border-bottom: 0; }
 .device-share-form > div { display: flex; gap: 8px; }
 .device-share-form input { min-width: 0; flex: 1; height: 39px; border: 1px solid #cfd9cd; border-radius: 8px; padding: 0 10px; color: var(--ink); }
 .device-share-form button { border: 0; border-radius: 8px; padding: 0 12px; background: #e7f1e9; color: var(--green-dark); font-size: 11px; font-weight: 750; }
+.team-list { display: grid; gap: 8px; }
+.team-row { display: grid; grid-template-columns: minmax(140px, 1fr) minmax(80px, .6fr) minmax(130px, 180px); align-items: center; gap: 12px; border: 1px solid #e5ece2; border-radius: 10px; padding: 10px 12px; }
+.team-row strong { overflow-wrap: anywhere; }
+.team-row span, .team-row small { color: var(--muted); font-size: 12px; }
+.team-row select { min-height: 36px; border: 1px solid #cfd9cd; border-radius: 8px; background: white; padding: 0 9px; color: var(--ink); }
 .device-shared-tag { justify-self: start; border-radius: 999px; padding: 7px 10px; background: #eaf4ee; color: var(--green); font-size: 11px; font-weight: 750; }
 .pairing-panel { position: relative; overflow: hidden; }
 .pairing-panel h2 { margin-top: 9px; }
@@ -345,6 +352,8 @@ tbody tr:last-child td { border-bottom: 0; }
   .login-main, .summary, .selo-grid, .criteria-grid, .content-grid { grid-template-columns: 1fr 1fr; }
   .login-main, .selo-grid, .content-grid { grid-template-columns: 1fr; }
   .header-nav { order: 3; width: 100%; }
+  .team-row { grid-template-columns: 1fr auto; }
+  .team-row select, .team-row small { grid-column: 1 / -1; }
   .topbar-inner { flex-wrap: wrap; padding: 10px 0; }
 }
 @media (max-width: 720px) {

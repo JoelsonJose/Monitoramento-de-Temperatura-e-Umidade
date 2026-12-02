@@ -17,6 +17,7 @@ function pairingDb(initialOwners = []) {
   }
   return {
     async query(sql, params = []) {
+      if (sql.includes('SELECT role FROM users')) return { rowCount: users.has(params[0]) ? 1 : 0, rows: users.has(params[0]) ? [{ role: 'admin' }] : [] };
       if (sql.includes('DELETE FROM device_pairings')) {
         for (const [hash, pairing] of pairings) {
           if (pairing.username === params[0] || pairing.expiresAt <= Date.now()) pairings.delete(hash);
