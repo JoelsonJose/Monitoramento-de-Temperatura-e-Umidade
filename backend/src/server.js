@@ -265,11 +265,11 @@ function createInMemoryDb() {
         return { rowCount: rows.length, rows };
       }
       if (sql.includes('INSERT INTO users(username, password_hash, role)')) {
-        const [username, passwordHash] = params;
+        const [username, passwordHash, role] = params;
         if (usersState[username]) return { rowCount: 0, rows: [] };
         usersState[username] = {
           username,
-          role: 'viewer',
+          role: role === 'admin' ? 'admin' : 'viewer',
           password_hash: passwordHash,
           otp_enabled: false,
           otp_secret_encrypted: null,
@@ -277,7 +277,7 @@ function createInMemoryDb() {
           recovery_codes_hash: [],
           otp_enrolled_at: null
         };
-        return { rowCount: 1, rows: [{ username }] };
+        return { rowCount: 1, rows: [{ username, role: usersState[username].role }] };
       }
       if (sql.includes('FROM lotes l')) {
         if (!usersState[params[0]]) return { rowCount: 0, rows: [] };
@@ -774,8 +774,8 @@ async function handler(req, res, db = (activeDb || pool), env = process.env) {
       return reply(res, 200, { username: identity.sub, role });
     }
 
-    // Cadastro público sempre cria operador. Somente um gestor pode promover
-    // contas, evitando que qualquer pessoa se conceda acesso administrativo.
+    // A API retorna o perfil persistido no banco para a tela de configuração
+    // do autenticador confirmar que o cadastro foi criado com o perfil escolhido.
     if (req.method === 'GET' && url.pathname === '/api/v1/users') {
       const identity = verifyToken(bearer(req), env.JWT_SECRET);
       if (!identity) return reply(res, 401, { error: 'Bearer token required or expired' });
@@ -843,7 +843,7 @@ async function handler(req, res, db = (activeDb || pool), env = process.env) {
         `INSERT INTO users(username, password_hash, role)
          VALUES($1, $2, $3)
          ON CONFLICT(username) DO NOTHING
-         RETURNING username`,
+         RETURNING username, role`,
         [username, passwordHash, storedRole]
       );
       if (!created.rowCount) return reply(res, 409, { error: 'Username is already registered' });
@@ -857,7 +857,7 @@ async function handler(req, res, db = (activeDb || pool), env = process.env) {
       return reply(res, 201, {
         setup_required: true,
         setup_token: setupToken,
-        role: requestedProfile,
+        role: nomePerfil(created.rows[0].role),
         message: 'Account created. Set up your authenticator to finish registration.'
       });
     }
