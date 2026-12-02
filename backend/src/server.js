@@ -213,6 +213,18 @@ function createInMemoryDb() {
   return {
     async query(sql, params = []) {
       if (sql.includes('SELECT 1')) return { rowCount: 1, rows: [{ '?column?': 1 }] };
+      if (sql.includes('owner_username')) {
+        return {
+          rowCount: 1,
+          rows: [{
+            device_id: 'esp32c3-01',
+            name: 'ESP32-C3 Manga Trace',
+            last_seen_at: new Date().toISOString(),
+            owner_username: demoDeviceOwner,
+            is_owner: demoDeviceOwner === params[0],
+          }],
+        };
+      }
       if (sql.includes('SELECT d.device_id')) {
         const [username, deviceId] = params;
         if (username === demoDeviceOwner && (!deviceId || deviceId === 'esp32c3-01')) {
@@ -364,6 +376,10 @@ function createInMemoryDb() {
         const wasOwned = demoDeviceOwner === params[0];
         demoDeviceOwner = null;
         return { rowCount: wasOwned ? 1 : 0, rows: wasOwned ? [{ device_id: params[0] }] : [] };
+      }
+      if (sql.includes('SELECT device_id FROM devices WHERE device_id = $1')) {
+        const found = params[0] === 'esp32c3-01';
+        return { rowCount: found ? 1 : 0, rows: found ? [{ device_id: params[0] }] : [] };
       }
       if (sql.includes('FROM users')) {
         const username = params[0];
@@ -1207,6 +1223,20 @@ async function handler(req, res, db = (activeDb || pool), env = process.env) {
     if (req.method === 'GET' && url.pathname === '/api/v1/devices') {
       const identity = verifyToken(bearer(req), env.JWT_SECRET);
       if (!identity) return reply(res, 401, { error: 'Bearer token required or expired' });
+      const role = await buscarPerfil(db, identity.sub);
+      if (url.searchParams.get('administrar') === 'true') {
+        if (role !== 'gestor') return reply(res, 403, { error: 'Apenas gestores podem administrar centrais de sensores' });
+        const result = await db.query(`
+          SELECT d.device_id, d.name, d.created_at, d.last_seen_at,
+            (SELECT owner.username FROM device_access owner
+             WHERE owner.device_id = d.device_id AND owner.is_owner = TRUE LIMIT 1) AS owner_username,
+            COALESCE((SELECT access.is_owner FROM device_access access
+              WHERE access.username = $1 AND access.device_id = d.device_id AND access.can_read = TRUE LIMIT 1), FALSE) AS is_owner
+          FROM devices d
+          ORDER BY d.device_id
+        `, [identity.sub]);
+        return reply(res, 200, { devices: result.rows });
+      }
       const result = await db.query(`SELECT d.device_id, d.name, d.created_at, d.last_seen_at, a.is_owner
         FROM devices d JOIN device_access a USING(device_id)
         WHERE a.username = $1 AND a.can_read = TRUE
@@ -1223,17 +1253,11 @@ async function handler(req, res, db = (activeDb || pool), env = process.env) {
       }
 
       const deviceId = decodeURIComponent(unlinkDeviceRoute[1]);
-      const ownership = await db.query(
-        `SELECT device_id FROM device_access
-         WHERE username = $1 AND device_id = $2 AND is_owner = TRUE`,
-        [identity.sub, deviceId]
-      );
-      if (!ownership.rowCount) {
-        return reply(res, 403, { error: 'Somente o proprietário pode desvincular esta central' });
-      }
+      const registered = await db.query('SELECT device_id FROM devices WHERE device_id = $1', [deviceId]);
+      if (!registered.rowCount) return reply(res, 404, { error: 'Dispositivo não encontrado' });
 
       // Remove vínculos e compartilhamentos; mantém cadastro, lotes e leituras
-      // para que a central possa ser pareada por outra conta sem perder histórico.
+      // para que um gestor possa liberar a central sem acessar a conta anterior.
       await db.query('DELETE FROM device_access WHERE device_id = $1', [deviceId]);
       return reply(res, 200, { unlinked: true, device_id: deviceId });
     }

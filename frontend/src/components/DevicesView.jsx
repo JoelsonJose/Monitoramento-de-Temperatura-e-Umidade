@@ -13,12 +13,12 @@ export default function DevicesView({ token, onPair, pairingRevision = 0, onNoti
 
   const reload = useCallback(async () => {
     try {
-      const response = await api('/api/v1/devices', { token });
+      const response = await api(isManager ? '/api/v1/devices?administrar=true' : '/api/v1/devices', { token });
       setDevices(response.devices || []);
     } catch (err) {
       setError(err.message);
     }
-  }, [token]);
+  }, [isManager, token]);
 
   useEffect(() => { reload(); }, [reload, pairingRevision]);
 
@@ -120,8 +120,8 @@ export default function DevicesView({ token, onPair, pairingRevision = 0, onNoti
       <section className="device-panel">
         <div className="device-panel-heading">
           <div>
-            <h2>Meus dispositivos</h2>
-            <p>Somente as centrais vinculadas à sua conta aparecem nesta lista.</p>
+            <h2>Centrais cadastradas</h2>
+            <p>Gestores podem consultar a conta proprietária e liberar uma central para pareamento em outra conta.</p>
           </div>
           <button className="primary-btn" type="button" onClick={reload} disabled={busy}>Atualizar lista</button>
         </div>
@@ -153,12 +153,20 @@ export default function DevicesView({ token, onPair, pairingRevision = 0, onNoti
                       </button>
                     </div>
                     <small>O compartilhamento libera consulta das leituras e dos lotes, sem transferir a propriedade da ESP32.</small>
+                  </div>
+                ) : (
+                  <span className="device-shared-tag">
+                    {device.owner_username ? `Proprietário: ${device.owner_username}` : 'Sem proprietário · disponível para pareamento'}
+                  </span>
+                )}
+                {isManager && device.owner_username ? (
+                  <div className="device-unlink-action">
                     <button className="unlink-device-btn" type="button" onClick={() => unlinkDevice(device)} disabled={busy}>
                       Desvincular e liberar ESP32
                     </button>
                     <small>Remove os acessos das contas, preserva o histórico e permite parear a central em outra conta.</small>
                   </div>
-                ) : <span className="device-shared-tag">Compartilhado com você</span>}
+                ) : null}
               </article>
             ))}
           </div>
