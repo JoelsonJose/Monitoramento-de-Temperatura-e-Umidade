@@ -122,6 +122,47 @@ Retorno de exemplo de Lote com Selo Concedido:
 }
 ```
 
+## Alerta antecipado — previsão de 30 min (`GET /api/v1/devices/{device_id}/previsao`)
+
+Modelo de aprendizado de máquina da 2ª unidade (é o `/predict` previsto na prévia). Prevê temperatura e umidade 30 minutos à frente a partir dos últimos 75 minutos de leituras do dispositivo e diz se há risco de sair da faixa ideal da etapa. Roda dentro da própria API (`backend/src/ia/previsao.js` + `modelo_previsao.json`), sem serviço externo. Detalhes em [`docs/ia/documentacao_tecnica_2a_unidade.md`](ia/documentacao_tecnica_2a_unidade.md).
+
+- **Autenticação:** `Authorization: Bearer <token>` de gestor com acesso ao dispositivo. Sem token: `401`; dispositivo de outro usuário: `403` (registrado como bloqueio `IDOR_DEVICE`).
+- **Etapa:** vem do lote ativo do dispositivo (`etapa_atual` do lote aberto que já começou); sem lote ativo, é inferida pela temperatura média da última hora (abaixo de 18 °C = câmara fria) e `etapa_origem` vale `"inferida"`.
+- **Janela:** os 75 min que terminam na última leitura do dispositivo. Leituras com horário mais de 2 min à frente do relógio do servidor são ignoradas (no PostgreSQL; o banco em memória de desenvolvimento aceita, para a demonstração acelerada).
+- **Dados insuficientes:** com menos de 60 min de histórico, lacuna maior que 5 min ou última leitura com mais de 10 min, responde `200` com `status: "dados_insuficientes"` e `motivo` em português — o modelo não inventa previsão.
+- **Modelo indisponível:** se `modelo_previsao.json` faltar ou estiver incompleto, responde `503` com `status: "indisponivel"` (o painel mostra o cartão com o aviso, em vez de escondê-lo).
+- **`situacao` por variável:** `normal`, `risco` (valor previsto passa de `limite − margem_alerta` com o valor atual ainda dentro da faixa) ou `fora_da_faixa` (já está fora). `risco_geral` resume as duas: `fora_da_faixa` > `risco` > `normal`.
+- **`intervalo_90`:** faixa onde o valor real ficou em 90% dos casos de validação (resíduos fora da amostra, por etapa).
+- **`mensagem`:** texto pronto para o painel, com a ação sugerida para a etapa (porta/compressor, umidificador, irrigação etc.).
+
+```json
+{
+  "device_id": "esp32c3-01",
+  "status": "ok",
+  "etapa": "estoque",
+  "etapa_origem": "lote",
+  "referencia": "2026-12-06T13:40:00.000Z",
+  "ultima_leitura": "2026-12-06T13:40:52.000Z",
+  "previsto_para": "2026-12-06T14:10:00.000Z",
+  "horizonte_min": 30,
+  "temperatura": {
+    "atual": 12.1, "prevista": 13.4, "variacao": 1.31,
+    "intervalo_90": [12.3, 14.7], "faixa_ideal": [10, 13], "margem_alerta": 0.7,
+    "situacao": "risco", "direcao": "sobe"
+  },
+  "umidade": {
+    "atual": 88, "prevista": 87.6, "variacao": -0.42,
+    "intervalo_90": [83.6, 90.1], "faixa_ideal": [85, 90], "margem_alerta": 0,
+    "situacao": "normal", "direcao": "sobe"
+  },
+  "risco_geral": "risco",
+  "mensagem": "A temperatura deve sair da faixa ideal: previsão de 13,4 °C às 11:10 (faixa 10–13 °C). Verifique porta, degelo e compressor da câmara fria.",
+  "modelo": { "versao": "1.0.0", "algoritmo": "HistGradientBoostingRegressor", "gerado_em": "...", "dados_treino": "simulados", "mae_teste": { "temperatura": 0.409, "umidade": 1.566 } }
+}
+```
+
+Retreino e reexportação: `ia/README.md`.
+
 ## Assistente de IA — agronomia da manga (`POST /api/v1/chat`)
 
 Chatbot do dashboard (botão redondo no canto inferior direito, visível após o login). O navegador nunca fala com o provedor de IA: ele chama esta rota, e o **servidor** usa a chave `AI_API_KEY` (lida do `.env` ou das variáveis de ambiente do Render).

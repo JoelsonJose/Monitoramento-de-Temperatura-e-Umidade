@@ -34,7 +34,7 @@ A orientação pede responsáveis e links para commits, mas não determina a dis
 | Segurança | 401 sem token e 403 sem acesso ao dispositivo cobertos pelos testes locais |
 | CI | Cinco testes de rota e unidade; as execuções mais recentes registradas no GitHub Actions passaram |
 | ThingSpeak | API aceita configuração MQTT/TLS; conta ainda precisa de MQTT device autorizado, canal e credenciais; conferir no painel do professor |
-| IA | Baseline persistente da prévia calculado com 100 leituras; modelo final e coleta de 48 h ficam para entrega final |
+| IA | 2ª unidade: modelo de alerta antecipado (30 min) treinado e avaliado com 18 dias **simulados**, superando o baseline (−45% de erro na temperatura); rota `GET /api/v1/devices/{id}/previsao`, cartão no painel, notebook e model card em `docs/ia/`. Falta coletar ≥48 h reais e retreinar |
 | Mobile | Figma navegável e aplicativo/PWA não apresentados; pendentes conforme a orientação |
 | Pesquisa | Roteiro pronto; faltam entrevistas/respostas reais para persona, jornada e proposta de valor |
 | Inglês técnico | README, documentação da API e slides do pitch (até seis) em inglês; abertura oral de dois minutos preparada para Nicollas |
@@ -56,7 +56,7 @@ A orientação pede responsáveis e links para commits, mas não determina a dis
 | Cloud e banco | Backup/restauração, logs, reinício de serviço e estimativa de custo | Lucas Ximenes / Homero | Evidência de recuperação e custo mensal |
 | Segurança | Autorização por objeto, limites de requisição, ZAP, verificação de dependências e ciclo LGPD | Nicollas / Lucas Ximenes | Relatório e modelo de ameaças atualizado |
 | Qualidade | Cobertura ≥60%, análise estática, revisão de PR e relatório ISO/IEC 25010 | Nicollas | CI e relatório de qualidade |
-| IA | Coletar ≥48 h, avaliar modelo temporal, superar baseline e criar `/predict`/model card | Morgana | Métricas, endpoint e model card |
+| IA | Modelo temporal, endpoint de previsão e model card feitos com dados simulados (`docs/ia/`); falta coletar ≥48 h reais, retreinar com `ia/exportar_leituras.py` → `ia/treinar.py --dados` e comparar | Morgana | Métricas com dados reais no `ia/resultados/metricas.json` |
 | Mobile | Aplicativo, alertas, modo offline e teste SUS com cinco usuários | Morgana / Lucas Ximenes | Aplicativo e relatório SUS |
 | Pesquisa | Entrevistar ≥5 pessoas ou coletar ≥20 respostas; validar duas hipóteses (pomar e pós-colheita), jornada e proposta de valor | Morgana | Respostas anônimas e síntese documentada; pesquisa documental preliminar em `docs/ux/pesquisa_previa.md` não substitui coleta primária |
 | Documentação e release | Completar documentação, vídeo ≤5 min e tag `v1.0` | Thayanne / João César / Morgana | Repositório, vídeo e release |

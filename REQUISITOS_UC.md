@@ -29,7 +29,7 @@ Esta matriz separa os requisitos mínimos da prévia de 16/11/2026 dos requisito
 | CLD-02 | Computação em Nuvem | Pipeline de deploy, logs centralizados, reinício, backup/restauração e custo | Parcial; serviço público ativo; operações de recuperação pendentes |
 | SEC-02 | Segurança | TLS de ponta a ponta, autorização por objeto, limite de taxa, ZAP, dependências e ciclo LGPD | Parcial; chave de dispositivo e JWT implementados |
 | QUA-02 | Qualidade | Cobertura ≥60%, análise estática, PR revisado, relatório F1–F6 e ISO/IEC 25010 | Pendente |
-| IA-02 | Inteligência Artificial | Divisão temporal, modelo melhor que baseline, `/predict`, dashboard/app e model card | Pendente |
+| IA-02 | Inteligência Artificial | Divisão temporal, modelo melhor que baseline, `/predict`, dashboard/app e model card | Modelo `HistGradientBoosting` (30 min à frente) supera baseline (−45% MAE temp., −30% MAE umid.); rota `GET /api/v1/devices/{id}/previsao`, cartão no painel, notebook executado e `docs/ia/model_card.md` entregues com 18 dias simulados (aguardando ≥48 h reais para retreino) | Entregue com base simulada (2ª unidade) |
 | MOB-02 | Dispositivos Móveis | Alertas, modo offline, avaliação heurística e SUS ≥68 com cinco usuários | Pendente |
 | CCO-02 | Comportamento do Consumidor | Validar persona/proposta e relacionar indicadores às decisões dos usuários | Pendente |
 | DATA-02 | IoT / IA | Pelo menos 48 h de leituras, estatísticas, falhas e limpeza documentada | Pendente |

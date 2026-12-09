@@ -118,6 +118,17 @@ Consulte o arquivo [`.env.example`](.env.example) para o template de desenvolvim
 
 ---
 
+## Inteligência Artificial — Alerta antecipado (Entrega 2ª Unidade)
+
+Modelo supervisionado (HistGradientBoosting) que prevê temperatura e umidade **30 minutos à frente** e avisa antes de a leitura sair da faixa ideal da etapa do lote. Roda dentro da API (`GET /api/v1/devices/{id}/previsao`) e aparece no painel como o cartão "Alerta antecipado (30 min)". Treinado com **dados simulados** (a coleta física disponível tem só 8 min); no teste, o erro da temperatura caiu 45% em relação à persistência e o alerta antecipou 13 de 18 saídas de faixa, em média 20 min antes.
+
+- Documentação técnica (problema → resultados → limitações): [`docs/ia/documentacao_tecnica_2a_unidade.md`](docs/ia/documentacao_tecnica_2a_unidade.md)
+- Guia de avaliação para o professor (acesso e teste passo a passo): [`docs/ia/guia_avaliacao_professor.md`](docs/ia/guia_avaliacao_professor.md)
+- Model card: [`docs/ia/model_card.md`](docs/ia/model_card.md) · roteiro da apresentação: [`docs/ia/roteiro_apresentacao.md`](docs/ia/roteiro_apresentacao.md)
+- Código, notebook executado e como retreinar com dados reais: [`ia/README.md`](ia/README.md)
+
+---
+
 ## Render deployment
 
 The root `render.yaml` defines a Node web service, managed PostgreSQL, HTTPS health check, and secret environment variables. The service is deployed at [`https://monitoramento-iot-api.onrender.com`](https://monitoramento-iot-api.onrender.com). A public `/health` check returned `{"status":"ok","database":"connected"}` before the device upload. After the board was configured, its Serial Monitor showed two HTTP 201 responses from the public API. The dashboard is served at the same address; use the configured demo credentials and refresh it to confirm the newest cloud reading. Keep secrets in Render and in the ignored local `credentials.h`; never commit or share their values. The free database is suitable only for a short preview; preserve any evidence needed for the presentation.
@@ -146,6 +157,8 @@ Test plan and observed F1/F3 results: [`docs/plano_testes.md`](docs/plano_testes
 - `docs/lista_componentes.md` — bill of materials and known quantities
 - `docs/plano_testes.md` — preview test cases and evidence
 - `docs/ia/baseline_previa.md` — preview forecasting problem and measured persistence baseline
+- `docs/ia/documentacao_tecnica_2a_unidade.md`, `docs/ia/model_card.md`, `docs/ia/roteiro_apresentacao.md`, `docs/ia/guia_avaliacao_professor.md` — 2nd-unit AI delivery (30-minute early warning) and evaluation guide
+- `ia/` — AI training pipeline, data simulator, evidence notebook, and results; inference lives in `backend/src/ia/`
 - `docs/ux/pesquisa_previa.md` — documentary research, provisional mango-use personas, and interview guide; primary user responses still need to be collected
 - `docs/pitch/opening_english.md` — two-minute English opening script assigned to Nicollas
 - `docs/pitch/guia_apresentacao_pt.md` — Portuguese speaking notes for the mixed-language deck requested by the team
