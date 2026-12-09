@@ -27,6 +27,7 @@ import { consumeTotpStep } from './auth/totp-replay.js';
 import { hashPassword, verifyPassword } from './auth/password.js';
 import { validarMensagens, perguntarAoAgente, createRateLimiter } from './chat/agronomia-chat.js';
 import { createThingSpeakForwarder } from './thingspeak.js';
+import { carregarModelo, gerarPrevisao } from './ia/previsao.js';
 
 // Auto-carregamento de variáveis de ambiente do .env ou defaults inteligentes
 const rootDir = fileURLToPath(new URL('../../', import.meta.url));
@@ -68,7 +69,7 @@ const forwardToThingSpeak = createThingSpeakForwarder({
 const chatRateLimit = createRateLimiter({ limite: 10, janelaMs: 60_000 });
 const registrationRateLimit = createRateLimiter({ limite: 5, janelaMs: 15 * 60_000 });
 
-function createInMemoryDb() {
+export function createInMemoryDb() {
   console.log('[Manga Trace] Modo Plug & Play Local (Banco em Memória ativo com 5 lotes pré-carregados).');
   const demoUsername = process.env.DEMO_USER || 'demo';
   let demoDeviceOwner = demoUsername;
@@ -213,6 +214,23 @@ function createInMemoryDb() {
   return {
     async query(sql, params = []) {
       if (sql.includes('SELECT 1')) return { rowCount: 1, rows: [{ '?column?': 1 }] };
+      if (sql.includes('/* ia:janela */')) {
+        const doDispositivo = readingsState.filter((r) => r.device_id === params[0]);
+        if (!doDispositivo.length) return { rowCount: 0, rows: [] };
+        // reduce, e não Math.max(...): com muitas leituras o spread estoura a pilha
+        const maisRecente = doDispositivo.reduce((max, r) => Math.max(max, new Date(r.timestamp).getTime()), -Infinity);
+        const desde = maisRecente - Number(params[1]) * 60_000;
+        const rows = doDispositivo
+          .filter((r) => new Date(r.timestamp).getTime() >= desde)
+          .sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
+        return { rowCount: rows.length, rows };
+      }
+      if (sql.includes('/* ia:etapa */')) {
+        const ativo = lotesState
+          .filter((l) => l.device_id === params[0] && !l.data_fim && new Date(l.data_inicio).getTime() <= Date.now())
+          .sort((a, b) => new Date(b.data_inicio) - new Date(a.data_inicio))[0];
+        return { rowCount: ativo ? 1 : 0, rows: ativo ? [{ etapa_atual: ativo.etapa_atual }] : [] };
+      }
       if (sql.includes('owner_username')) {
         return {
           rowCount: 1,
@@ -279,6 +297,24 @@ function createInMemoryDb() {
         };
         return { rowCount: 1, rows: [{ username, role: usersState[username].role }] };
       }
+      if (sql.includes('INNER JOIN device_access a ON a.device_id = l.device_id')) {
+        // Verificação de acesso ao lote (verificarAcessoLote); precisa vir antes do ramo genérico abaixo.
+        // Como no ramo 'SELECT d.device_id': só o dono do dispositivo de demonstração tem acesso (e é proprietário).
+        const [loteId, username] = params;
+        const lote = lotesState.find(l => l.id_lote === Number(loteId));
+        if (username && username === demoDeviceOwner && lote?.device_id === 'esp32c3-01') {
+          return { rowCount: 1, rows: [{ id_lote: Number(loteId) }] };
+        }
+        return { rowCount: 0, rows: [] };
+      }
+      if (sql.includes("UPDATE lotes SET etapa_atual = 'estoque'")) {
+        const lote = lotesState.find(l => l.id_lote === Number(params[1]));
+        if (!lote) return { rowCount: 0, rows: [] };
+        lote.etapa_atual = 'estoque';
+        lote.data_colheita = lote.data_colheita || params[0];
+        lote.percentual_pomar = params[2];
+        return { rowCount: 1, rows: [lote] };
+      }
       if (sql.includes('FROM lotes l')) {
         if (!usersState[params[0]]) return { rowCount: 0, rows: [] };
         if (sql.includes("status_selo = 'aprovado'")) {
@@ -339,7 +375,7 @@ function createInMemoryDb() {
       }
       if (sql.includes('INSERT INTO lotes')) {
         const novo = {
-          id_lote: lotesState.length + 1,
+          id_lote: lotesState.reduce((max, l) => Math.max(max, l.id_lote), 0) + 1,   // não reaproveita id após exclusão
           codigo_lote: params[0],
           nome: params[1],
           variedade: params[2],
@@ -450,13 +486,6 @@ function createInMemoryDb() {
         const devId = params[1];
         if (username === demoDeviceOwner && (!devId || devId === 'esp32c3-01')) {
           return { rowCount: 1, rows: [{ username, device_id: 'esp32c3-01', is_owner: true, can_read: true }] };
-        }
-        return { rowCount: 0, rows: [] };
-      }
-      if (sql.includes('INNER JOIN device_access a ON a.device_id = l.device_id')) {
-        const [loteId, username] = params;
-        if (usersState[username] && lotesState.some(l => l.id_lote === Number(loteId))) {
-          return { rowCount: 1, rows: [{ id_lote: Number(loteId) }] };
         }
         return { rowCount: 0, rows: [] };
       }
@@ -603,10 +632,10 @@ export function avaliarQualidadeLote(lote, allReadings) {
 
   // A etapa aberta usa janela móvel para responder visivelmente às leituras
   // recentes. Ao colher/encerrar, o percentual daquela etapa vira snapshot.
-  const resPomar = lote.data_colheita || lote.data_fim
+  const resPomar = (lote.data_colheita || lote.data_fim) && lote.percentual_pomar != null
     ? resumirPercentualCongelado(lote.percentual_pomar)
     : avaliarSubconjunto(leiturasPomar.slice(-LIVE_COMPLIANCE_WINDOW), 'pomar');
-  const resEstoque = lote.data_fim
+  const resEstoque = lote.data_fim && lote.percentual_estoque != null
     ? resumirPercentualCongelado(lote.percentual_estoque)
     : avaliarSubconjunto(leiturasEstoque.slice(-LIVE_COMPLIANCE_WINDOW), 'estoque');
 
@@ -1358,6 +1387,43 @@ async function handler(req, res, db = (activeDb || pool), env = process.env) {
         ON CONFLICT(username, device_id) DO UPDATE SET can_read = TRUE
       `, [username, deviceId]);
       return reply(res, 200, { shared: true, username, device_id: deviceId });
+    }
+
+    // --- IA: ALERTA ANTECIPADO (previsão de temperatura e umidade em 30 min) ---
+    const previsaoRoute = /^\/api\/v1\/devices\/([^/]+)\/previsao$/.exec(url.pathname);
+    if (req.method === 'GET' && previsaoRoute) {
+      const identity = verifyToken(bearer(req), env.JWT_SECRET);
+      if (!identity) return reply(res, 401, { error: 'Bearer token required or expired' });
+      const deviceId = decodeURIComponent(previsaoRoute[1]);
+      const access = await db.query(`SELECT d.device_id, d.name, d.created_at, d.last_seen_at
+        FROM devices d JOIN device_access a USING(device_id)
+        WHERE a.username = $1 AND a.device_id = $2 AND a.can_read = TRUE`, [identity.sub, deviceId]);
+      if (!access.rowCount) {
+        logSecurityBlock('IDOR_DEVICE', 'Previsão negada: dispositivo pertence a outro usuário ou não existe', { username: identity.sub, device_id: deviceId }, env);
+        return reply(res, 403, { error: 'You do not have access to this device' });
+      }
+      let modelo;
+      try {
+        modelo = carregarModelo();
+      } catch (erro) {
+        console.error('[ia] modelo de previsão indisponível:', erro.message);
+        return reply(res, 503, { error: 'Modelo de previsão indisponível no servidor', device_id: deviceId, status: 'indisponivel' });
+      }
+      // Leituras com horário mais de 2 min no futuro (relógio errado ou envio forjado) ficam fora da janela,
+      // para não deslocarem a previsão. O banco em memória (só desenvolvimento) não aplica esse limite,
+      // porque a demonstração acelerada (ia/demo_replay.py --velocidade) envia horários à frente do relógio.
+      const janela = await db.query(`/* ia:janela */ SELECT timestamp, temperature_c, humidity_percent
+        FROM readings
+        WHERE device_id = $1
+          AND timestamp <= now() + interval '2 minutes'
+          AND timestamp >= (SELECT MAX(timestamp) FROM readings
+                            WHERE device_id = $1 AND timestamp <= now() + interval '2 minutes') - make_interval(mins => $2::int)
+        ORDER BY timestamp ASC`, [deviceId, modelo.busca_janela_min]);
+      const loteAtivo = await db.query(`/* ia:etapa */ SELECT etapa_atual FROM lotes
+        WHERE device_id = $1 AND data_fim IS NULL AND data_inicio <= now()
+        ORDER BY data_inicio DESC LIMIT 1`, [deviceId]);
+      const previsao = gerarPrevisao(janela.rows, { etapa: loteAtivo.rows[0]?.etapa_atual ?? null, modelo });
+      return reply(res, 200, { device_id: deviceId, ...previsao });
     }
 
     const deviceRoute = /^\/api\/v1\/devices\/([^/]+)(?:\/readings)?$/.exec(url.pathname);

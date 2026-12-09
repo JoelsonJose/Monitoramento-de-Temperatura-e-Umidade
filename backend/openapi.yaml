@@ -82,6 +82,20 @@ paths:
         '200': { description: Device status and readings }
         '401': { description: Missing, invalid, or expired JWT }
         '403': { description: User has no permission for this device }
+  /api/v1/devices/{device_id}/previsao:
+    get:
+      summary: Forecast temperature and humidity 30 minutes ahead and classify early-warning risk
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - in: path
+          name: device_id
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Forecast payload (status ok or dados_insuficientes) }
+        '401': { description: Missing, invalid, or expired JWT }
+        '403': { description: User has no permission for this device }
+        '503': { description: Forecast model unavailable on server }
   /api/v1/readings:
     get:
       summary: Read measurement history

@@ -239,7 +239,7 @@ test('Selo de Qualidade da Manga: Regra das Duas Etapas (>= 70% no Pomar E no Es
   assert.equal(resFalhaPomar.status_selo, 'reprovado');
 
   // 4. Lote apenas na etapa Pomar (ainda não colhido) -> EM ANÁLISE / PENDENTE
-  const lotePendente = { ...loteCompleto, data_colheita: null, etapa_atual: 'pomar' };
+  const lotePendente = { ...loteCompleto, data_colheita: null, data_fim: null, etapa_atual: 'pomar' };
   const leiturasSoPomar = [
     { temperature_c: 26.0, humidity_percent: 55.0, luminosity_lux: 45000, timestamp: '2026-10-10T12:00:00Z' }
   ];

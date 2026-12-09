@@ -29,7 +29,7 @@ test('migration removes legacy implicit access to the demo device only once', as
   assert.equal(revocations.length, 1);
   assert.deepEqual(revocations[0].params, ['esp32c3-01', 'teste']);
   assert.ok(calls.some(({ sql, params }) =>
-    sql.includes('INSERT INTO device_access(username, device_id, is_owner)') &&
+    sql.includes('INSERT INTO device_access(username, device_id, can_read, is_owner)') &&
     params[0] === 'teste' && params[1] === 'esp32c3-01'
   ));
 });
