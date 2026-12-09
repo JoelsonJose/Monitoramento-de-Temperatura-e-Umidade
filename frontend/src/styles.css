@@ -231,6 +231,43 @@ tbody tr:last-child td { border-bottom: 0; }
 .notice.error { border-color: #f4d5d1; background: var(--red-pale); color: var(--red); }
 .dashboard-footer { text-align: center; color: #98a39c; font-size: 11px; padding: 24px 0 0; }
 
+/* IA: alerta antecipado */
+.previsao-panel { padding: 22px 24px 18px; margin-bottom: 24px; border-left: 5px solid #bce1c7; }
+.previsao-panel.warn { border-left-color: var(--mango); }
+.previsao-panel.bad { border-left-color: var(--red); }
+.previsao-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; flex-wrap: wrap; }
+.previsao-head h2 { margin-top: 4px; }
+.previsao-chip { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 800; border: 1px solid; white-space: nowrap; }
+.previsao-chip svg { width: 15px; height: 15px; }
+.previsao-chip.ok { background: #e7f5eb; color: #1c693a; border-color: #c0e5cb; }
+.previsao-chip.warn { background: #fff6e0; color: #8a5a00; border-color: #f7d58c; }
+.previsao-chip.bad { background: var(--red-pale); color: var(--red); border-color: #f3cbca; }
+.previsao-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 16px 0 12px; }
+.previsao-var { border: 1px solid #e5ebe1; border-radius: 14px; padding: 14px 16px 12px; background: #fbfcf9; }
+.previsao-var.warn { border-color: #f7d58c; background: #fffcf3; }
+.previsao-var.bad { border-color: #f4d0cd; background: #fff8f7; }
+.previsao-var-head { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.previsao-faixa { font-size: 11px; color: var(--muted); font-weight: 700; }
+.previsao-valores { display: flex; align-items: flex-end; gap: 14px; margin: 10px 0 2px; font-size: 22px; font-weight: 750; letter-spacing: -0.03em; }
+.previsao-valores small { display: block; font-size: 10px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: #87938b; margin-bottom: 2px; }
+.previsao-valores strong { font-size: 30px; font-weight: 800; }
+.previsao-valores em { font-style: normal; font-size: 13px; color: #566a5f; margin-left: 3px; }
+.previsao-valores .seta { color: #9aa79f; font-size: 20px; padding-bottom: 5px; }
+.previsao-intervalo { margin: 0 0 8px; font-size: 11px; color: #74847b; }
+.previsao-regua { position: relative; height: 34px; margin: 4px 6px 0; }
+.previsao-regua::before { content: ""; position: absolute; left: 0; right: 0; top: 11px; height: 2px; background: #dfe6dc; border-radius: 2px; }
+.regua-faixa { position: absolute; top: 7px; height: 10px; background: #d6eedd; border-radius: 4px; }
+.regua-intervalo { position: absolute; top: 9px; height: 6px; background: #f7c873; border-radius: 4px; opacity: 0.85; }
+.regua-atual, .regua-prevista { position: absolute; top: 12px; width: 12px; height: 12px; transform: translate(-50%, -50%); border: 2px solid #fff; box-shadow: 0 0 0 1px #16352e33; }
+.regua-atual { border-radius: 50%; background: var(--green); }
+.regua-prevista { background: #c97a00; transform: translate(-50%, -50%) rotate(45deg); border-radius: 2px; }
+.regua-rotulo { position: absolute; top: 20px; transform: translateX(-50%); font-size: 10px; color: #87938b; font-weight: 700; }
+.previsao-mensagem { margin: 0; padding: 11px 14px; border-radius: 11px; font-size: 13px; line-height: 1.5; background: #f3f8f2; color: #1f5a3c; border: 1px solid #d6eadc; }
+.previsao-mensagem.warn { background: #fff9e9; color: #6e4c00; border-color: #f0dfb6; }
+.previsao-mensagem.bad { background: var(--red-pale); color: var(--red); border-color: #f4d5d1; }
+.previsao-mensagem.neutra { background: #f6f8f4; color: #5f7268; border-color: #e3e9df; margin-top: 14px; }
+.previsao-rodape { margin: 10px 0 0; font-size: 11px; color: #98a39c; }
+
 .crud-page-head { margin-bottom: 28px; }
 .stat-row { display: flex; gap: 8px; flex-wrap: wrap; }
 .stat-chip { padding: 4px 10px; font-size: 12px; }
@@ -361,7 +398,7 @@ tbody tr:last-child td { border-bottom: 0; }
   .topbar-inner { flex-wrap: wrap; padding: 10px 0; }
 }
 @media (max-width: 720px) {
-  .summary, .criteria-grid, .stages-compare-grid, .modal-form-grid { grid-template-columns: 1fr; }
+  .summary, .criteria-grid, .stages-compare-grid, .modal-form-grid, .previsao-grid { grid-template-columns: 1fr; }
   .mango-art { display: none; }
   .topbar-inner, .dashboard, .crud-main { width: calc(100% - 32px); }
   .col-optional { display: none; }

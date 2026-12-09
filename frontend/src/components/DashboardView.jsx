@@ -1,4 +1,5 @@
 import HistoryChart from './HistoryChart.jsx';
+import PrevisaoCard from './PrevisaoCard.jsx';
 import SeloSection from './SeloSection.jsx';
 import { devicePresentation, formatDate, luminosityCaption } from '../lib/format.js';
 
@@ -33,6 +34,7 @@ export default function DashboardView({
   audit,
   onRecalculate,
   onChangeStage,
+  previsao,
 }) {
   const device = devicePresentation(reading, connection, deviceAssigned);
   const lux = reading && reading.luminosity_lux !== null && reading.luminosity_lux !== undefined
@@ -64,6 +66,8 @@ export default function DashboardView({
         <Metric title="Luminosidade" wash="#fef5dc" tone="#d98816" unit="lux" caption={lux === null ? 'Sensor LDR calibrado' : luminosityCaption(lux)} value={lux === null ? '—' : lux.toLocaleString('pt-BR', { maximumFractionDigits: 0 })} icon={<Sun />} />
         <Metric device title="Dispositivo" value={device.status} caption={device.caption} icon={<Board />} />
       </section>
+
+      <PrevisaoCard previsao={previsao} />
 
       <SeloSection
         lotes={lotes}

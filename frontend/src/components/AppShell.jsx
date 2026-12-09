@@ -83,6 +83,7 @@ export default function AppShell({ token, profile, onLogout }) {
           audit={dashboard.audit}
           onRecalculate={dashboard.recalculate}
           onChangeStage={changeStage}
+          previsao={dashboard.previsao}
         />
       </Tabs.Content> : null}
       <Tabs.Content value="lotes">

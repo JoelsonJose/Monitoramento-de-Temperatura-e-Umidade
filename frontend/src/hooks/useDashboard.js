@@ -7,6 +7,7 @@ export function useDashboard(token, screen, onUnauthorized, isManager = true) {
   const [notice, setNotice] = useState(null);
   const [latest, setLatest] = useState(null);
   const [readings, setReadings] = useState([]);
+  const [previsao, setPrevisao] = useState(null);
   const [deviceAssigned, setDeviceAssigned] = useState(null);
   const [lotes, setLotes] = useState([]);
   const [selectedId, setSelectedId] = useState(null);
@@ -17,6 +18,7 @@ export function useDashboard(token, screen, onUnauthorized, isManager = true) {
   const [auditRevision, setAuditRevision] = useState(0);
   const screenRef = useRef(screen);
   const connectionRef = useRef(connection);
+  const previsaoPedidoRef = useRef(0);
   screenRef.current = screen;
   connectionRef.current = connection;
 
@@ -89,10 +91,28 @@ export function useDashboard(token, screen, onUnauthorized, isManager = true) {
       const readingAgeMs = latestReading ? Date.now() - new Date(latestReading.received_at || latestReading.timestamp).getTime() : Infinity;
       setConnection((current) => (current === 'usb' ? 'usb' : readingAgeMs <= 30000 ? 'online' : 'stale'));
       setNotice(null);
+
+      // Previsão da IA: falha aqui não deve derrubar o restante do painel.
+      // O contador descarta uma resposta lenta que chegue depois de uma consulta mais nova.
+      const pedido = ++previsaoPedidoRef.current;
+      const deviceId = latestReading?.device_id || devicesBody.devices?.[0]?.device_id;
+      if (deviceId) {
+        api(`/api/v1/devices/${encodeURIComponent(deviceId)}/previsao`, { token })
+          .then((dados) => { if (pedido === previsaoPedidoRef.current) setPrevisao(dados); })
+          .catch((error) => {
+            if (fail(error) || pedido !== previsaoPedidoRef.current) return;
+            setPrevisao({ status: 'indisponivel', device_id: deviceId, motivo: error.message });
+          });
+      } else {
+        setPrevisao(null);
+      }
     } catch (error) {
       if (fail(error)) return;
       setConnection((current) => (current === 'usb' ? 'usb' : 'offline'));
       setNotice({ text: error.message, error: true });
+      // Sem conexão, a última previsão envelhece: não deixa um "Sem risco previsto" antigo na tela.
+      previsaoPedidoRef.current += 1;
+      setPrevisao((atual) => (atual ? { status: 'indisponivel', device_id: atual.device_id, motivo: 'Sem conexão com o servidor.' } : null));
     }
   }, [token, fail]);
 
@@ -186,6 +206,7 @@ export function useDashboard(token, screen, onUnauthorized, isManager = true) {
     notice,
     latest,
     readings,
+    previsao,
     deviceAssigned,
     lotes: visible,
     allLotes: lotes,
