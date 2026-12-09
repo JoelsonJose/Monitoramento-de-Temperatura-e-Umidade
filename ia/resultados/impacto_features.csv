@@ -1,0 +1,9 @@
+alvo,modelo,features,mae_validacao,recall_alerta,precisao_alerta
+temperatura,Ridge,brutas (5),0.7048,0.044,0.314
+temperatura,Ridge,engenheiradas (29),0.6036,0.116,0.349
+temperatura,HistGradientBoosting,brutas (5),0.5035,0.241,0.376
+temperatura,HistGradientBoosting,engenheiradas (29),0.4745,0.262,0.385
+umidade,Ridge,brutas (5),2.3588,0.067,0.097
+umidade,Ridge,engenheiradas (29),2.0925,0.136,0.168
+umidade,HistGradientBoosting,brutas (5),2.2367,0.228,0.348
+umidade,HistGradientBoosting,engenheiradas (29),1.9216,0.282,0.426

@@ -1,0 +1,8 @@
+numpy>=2.0
+pandas>=2.2
+scikit-learn>=1.5
+matplotlib>=3.8
+# somente para executar o notebook pela linha de comando
+nbformat>=5.9
+nbclient>=0.10
+ipykernel>=6.29

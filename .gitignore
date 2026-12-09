@@ -13,3 +13,8 @@ node_modules/
 docs/relatorio-nuvem-*
 relatorio-nuvem-*
 ~$*
+
+# IA: dados regeneráveis (python ia/simulador.py) e leituras reais exportadas
+ia/dados/
+__pycache__/
+.ipynb_checkpoints/

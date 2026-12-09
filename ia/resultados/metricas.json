@@ -1,0 +1,1638 @@
+{
+  "gerado_em": "2026-12-06T04:00:30Z",
+  "versao_modelo": "1.0.0",
+  "dados": {
+    "origem": "simulados",
+    "arquivo": "leituras_simuladas.csv.gz",
+    "leituras_brutas": 762145,
+    "dispositivos": [
+      "sim-camara-01",
+      "sim-pomar-01"
+    ],
+    "inicio": "2026-11-01T03:00:00Z",
+    "fim": "2026-11-19T02:59:56Z",
+    "amostras_1min": 50734,
+    "amostras_desenvolvimento": 33930,
+    "amostras_teste": 16744,
+    "corte_teste_utc": "2026-11-13T02:59:00+00:00",
+    "dias_desenvolvimento": 11.9,
+    "dias_teste": 6.0,
+    "minutos_sem_leitura_pct": 0.18,
+    "features": [
+      "t_atual",
+      "t_d5",
+      "t_d15",
+      "t_d30",
+      "t_d60",
+      "t_media15_rel",
+      "t_media60_rel",
+      "t_dp15",
+      "t_dp60",
+      "t_amp60",
+      "t_inclinacao15",
+      "t_margem_sup",
+      "t_margem_inf",
+      "u_atual",
+      "u_d5",
+      "u_d15",
+      "u_d30",
+      "u_d60",
+      "u_media15_rel",
+      "u_media60_rel",
+      "u_dp15",
+      "u_dp60",
+      "u_amp60",
+      "u_inclinacao15",
+      "u_margem_sup",
+      "u_margem_inf",
+      "hora_sin",
+      "hora_cos",
+      "etapa_estoque"
+    ]
+  },
+  "distribuicao_classes": {
+    "temperatura": {
+      "positivos": 1574,
+      "negativos": 26112,
+      "taxa_positivos": 0.0569,
+      "acuracia_de_nunca_alertar": 0.943,
+      "taxa_positivos_pomar": 0.0795,
+      "taxa_positivos_estoque": 0.0391
+    },
+    "umidade": {
+      "positivos": 2776,
+      "negativos": 24160,
+      "taxa_positivos": 0.1031,
+      "acuracia_de_nunca_alertar": 0.897,
+      "taxa_positivos_pomar": 0.0623,
+      "taxa_positivos_estoque": 0.1414
+    }
+  },
+  "comparacao_cv": {
+    "temperatura|Persistência": {
+      "mae_validacao_media": 0.7403,
+      "mae_validacao_dp": 0.0332,
+      "mae_treino_media": 0.7312,
+      "segundos_treino_medio": 0.0,
+      "mae_por_fold": [
+        0.7895,
+        0.7219,
+        0.77,
+        0.706,
+        0.7142
+      ],
+      "alerta_margem0": {
+        "margem": 0.0,
+        "amostras": 22955,
+        "positivos": 1203,
+        "taxa_positivos": 0.0524,
+        "vp": 0,
+        "fp": 0,
+        "fn": 1203,
+        "vn": 21752,
+        "precisao": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "f2": 0.0,
+        "acuracia": 0.948,
+        "taxa_alerta": 0.0
+      }
+    },
+    "temperatura|Tendência linear": {
+      "mae_validacao_media": 1.5106,
+      "mae_validacao_dp": 0.0697,
+      "mae_treino_media": 1.5132,
+      "segundos_treino_medio": 0.0,
+      "mae_por_fold": [
+        1.618,
+        1.4419,
+        1.4623,
+        1.4624,
+        1.5687
+      ],
+      "alerta_margem0": {
+        "margem": 0.0,
+        "amostras": 22955,
+        "positivos": 1203,
+        "taxa_positivos": 0.0524,
+        "vp": 546,
+        "fp": 8039,
+        "fn": 657,
+        "vn": 13713,
+        "precisao": 0.064,
+        "recall": 0.454,
+        "f1": 0.112,
+        "f2": 0.204,
+        "acuracia": 0.621,
+        "taxa_alerta": 0.374
+      }
+    },
+    "temperatura|Ridge": {
+      "mae_validacao_media": 0.6036,
+      "mae_validacao_dp": 0.0367,
+      "mae_treino_media": 0.5684,
+      "segundos_treino_medio": 0.13,
+      "mae_por_fold": [
+        0.6454,
+        0.6327,
+        0.6203,
+        0.5643,
+        0.5555
+      ],
+      "alerta_margem0": {
+        "margem": 0.0,
+        "amostras": 22955,
+        "positivos": 1203,
+        "taxa_positivos": 0.0524,
+        "vp": 140,
+        "fp": 261,
+        "fn": 1063,
+        "vn": 21491,
+        "precisao": 0.349,
+        "recall": 0.116,
+        "f1": 0.175,
+        "f2": 0.134,
+        "acuracia": 0.942,
+        "taxa_alerta": 0.0175
+      }
+    },
+    "temperatura|HistGradientBoosting": {
+      "mae_validacao_media": 0.4745,
+      "mae_validacao_dp": 0.0986,
+      "mae_treino_media": 0.179,
+      "segundos_treino_medio": 0.33,
+      "mae_por_fold": [
+        0.4888,
+        0.6512,
+        0.4687,
+        0.382,
+        0.382
+      ],
+      "alerta_margem0": {
+        "margem": 0.0,
+        "amostras": 22955,
+        "positivos": 1203,
+        "taxa_positivos": 0.0524,
+        "vp": 315,
+        "fp": 504,
+        "fn": 888,
+        "vn": 21248,
+        "precisao": 0.385,
+        "recall": 0.262,
+        "f1": 0.312,
+        "f2": 0.28,
+        "acuracia": 0.939,
+        "taxa_alerta": 0.0357
+      }
+    },
+    "temperatura|Random Forest": {
+      "mae_validacao_media": 0.4367,
+      "mae_validacao_dp": 0.0523,
+      "mae_treino_media": 0.1566,
+      "segundos_treino_medio": 1.45,
+      "mae_por_fold": [
+        0.4749,
+        0.5131,
+        0.4348,
+        0.3779,
+        0.3827
+      ],
+      "alerta_margem0": {
+        "margem": 0.0,
+        "amostras": 22955,
+        "positivos": 1203,
+        "taxa_positivos": 0.0524,
+        "vp": 311,
+        "fp": 434,
+        "fn": 892,
+        "vn": 21318,
+        "precisao": 0.417,
+        "recall": 0.259,
+        "f1": 0.319,
+        "f2": 0.28,
+        "acuracia": 0.942,
+        "taxa_alerta": 0.0325
+      }
+    },
+    "temperatura|Rede neural (MLP)": {
+      "mae_validacao_media": 0.7182,
+      "mae_validacao_dp": 0.2576,
+      "mae_treino_media": 0.189,
+      "segundos_treino_medio": 7.69,
+      "mae_por_fold": [
+        0.7285,
+        1.1936,
+        0.6898,
+        0.477,
+        0.5022
+      ],
+      "alerta_margem0": {
+        "margem": 0.0,
+        "amostras": 22955,
+        "positivos": 1203,
+        "taxa_positivos": 0.0524,
+        "vp": 426,
+        "fp": 1026,
+        "fn": 777,
+        "vn": 20726,
+        "precisao": 0.293,
+        "recall": 0.354,
+        "f1": 0.321,
+        "f2": 0.34,
+        "acuracia": 0.921,
+        "taxa_alerta": 0.0633
+      }
+    },
+    "umidade|Persistência": {
+      "mae_validacao_media": 2.3094,
+      "mae_validacao_dp": 0.1344,
+      "mae_treino_media": 2.2746,
+      "segundos_treino_medio": 0.0,
+      "mae_por_fold": [
+        2.4032,
+        2.0507,
+        2.3758,
+        2.3075,
+        2.41
+      ],
+      "alerta_margem0": {
+        "margem": 0.0,
+        "amostras": 21918,
+        "positivos": 2415,
+        "taxa_positivos": 0.1102,
+        "vp": 0,
+        "fp": 0,
+        "fn": 2415,
+        "vn": 19503,
+        "precisao": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "f2": 0.0,
+        "acuracia": 0.89,
+        "taxa_alerta": 0.0
+      }
+    },
+    "umidade|Tendência linear": {
+      "mae_validacao_media": 4.8888,
+      "mae_validacao_dp": 0.3674,
+      "mae_treino_media": 4.8645,
+      "segundos_treino_medio": 0.0,
+      "mae_por_fold": [
+        5.1981,
+        4.1778,
+        4.9288,
+        5.0109,
+        5.1282
+      ],
+      "alerta_margem0": {
+        "margem": 0.0,
+        "amostras": 21918,
+        "positivos": 2415,
+        "taxa_positivos": 0.1102,
+        "vp": 1595,
+        "fp": 7802,
+        "fn": 820,
+        "vn": 11701,
+        "precisao": 0.17,
+        "recall": 0.66,
+        "f1": 0.27,
+        "f2": 0.418,
+        "acuracia": 0.607,
+        "taxa_alerta": 0.4287
+      }
+    },
+    "umidade|Ridge": {
+      "mae_validacao_media": 2.0925,
+      "mae_validacao_dp": 0.0872,
+      "mae_treino_media": 1.9045,
+      "segundos_treino_medio": 0.02,
+      "mae_por_fold": [
+        2.1725,
+        2.0725,
+        2.042,
+        1.9683,
+        2.2074
+      ],
+      "alerta_margem0": {
+        "margem": 0.0,
+        "amostras": 21918,
+        "positivos": 2415,
+        "taxa_positivos": 0.1102,
+        "vp": 328,
+        "fp": 1629,
+        "fn": 2087,
+        "vn": 17874,
+        "precisao": 0.168,
+        "recall": 0.136,
+        "f1": 0.15,
+        "f2": 0.141,
+        "acuracia": 0.83,
+        "taxa_alerta": 0.0893
+      }
+    },
+    "umidade|HistGradientBoosting": {
+      "mae_validacao_media": 1.9216,
+      "mae_validacao_dp": 0.3704,
+      "mae_treino_media": 0.7394,
+      "segundos_treino_medio": 0.7,
+      "mae_por_fold": [
+        1.8409,
+        2.6074,
+        1.8807,
+        1.4843,
+        1.7948
+      ],
+      "alerta_margem0": {
+        "margem": 0.0,
+        "amostras": 21918,
+        "positivos": 2415,
+        "taxa_positivos": 0.1102,
+        "vp": 680,
+        "fp": 916,
+        "fn": 1735,
+        "vn": 18587,
+        "precisao": 0.426,
+        "recall": 0.282,
+        "f1": 0.339,
+        "f2": 0.302,
+        "acuracia": 0.879,
+        "taxa_alerta": 0.0728
+      }
+    },
+    "umidade|Random Forest": {
+      "mae_validacao_media": 1.815,
+      "mae_validacao_dp": 0.3093,
+      "mae_treino_media": 0.5889,
+      "segundos_treino_medio": 1.8,
+      "mae_por_fold": [
+        1.7493,
+        2.3957,
+        1.727,
+        1.4637,
+        1.7393
+      ],
+      "alerta_margem0": {
+        "margem": 0.0,
+        "amostras": 21918,
+        "positivos": 2415,
+        "taxa_positivos": 0.1102,
+        "vp": 683,
+        "fp": 784,
+        "fn": 1732,
+        "vn": 18719,
+        "precisao": 0.466,
+        "recall": 0.283,
+        "f1": 0.352,
+        "f2": 0.307,
+        "acuracia": 0.885,
+        "taxa_alerta": 0.0669
+      }
+    },
+    "umidade|Rede neural (MLP)": {
+      "mae_validacao_media": 3.2123,
+      "mae_validacao_dp": 1.6471,
+      "mae_treino_media": 0.7633,
+      "segundos_treino_medio": 9.58,
+      "mae_por_fold": [
+        2.7128,
+        6.4363,
+        2.6603,
+        1.7684,
+        2.4836
+      ],
+      "alerta_margem0": {
+        "margem": 0.0,
+        "amostras": 21918,
+        "positivos": 2415,
+        "taxa_positivos": 0.1102,
+        "vp": 1062,
+        "fp": 2378,
+        "fn": 1353,
+        "vn": 17125,
+        "precisao": 0.309,
+        "recall": 0.44,
+        "f1": 0.363,
+        "f2": 0.405,
+        "acuracia": 0.83,
+        "taxa_alerta": 0.1569
+      }
+    }
+  },
+  "impacto_features": [
+    {
+      "alvo": "temperatura",
+      "modelo": "Ridge",
+      "features": "brutas (5)",
+      "mae_validacao": 0.7048,
+      "recall_alerta": 0.044,
+      "precisao_alerta": 0.314
+    },
+    {
+      "alvo": "temperatura",
+      "modelo": "Ridge",
+      "features": "engenheiradas (29)",
+      "mae_validacao": 0.6036,
+      "recall_alerta": 0.116,
+      "precisao_alerta": 0.349
+    },
+    {
+      "alvo": "temperatura",
+      "modelo": "HistGradientBoosting",
+      "features": "brutas (5)",
+      "mae_validacao": 0.5035,
+      "recall_alerta": 0.241,
+      "precisao_alerta": 0.376
+    },
+    {
+      "alvo": "temperatura",
+      "modelo": "HistGradientBoosting",
+      "features": "engenheiradas (29)",
+      "mae_validacao": 0.4745,
+      "recall_alerta": 0.262,
+      "precisao_alerta": 0.385
+    },
+    {
+      "alvo": "umidade",
+      "modelo": "Ridge",
+      "features": "brutas (5)",
+      "mae_validacao": 2.3588,
+      "recall_alerta": 0.067,
+      "precisao_alerta": 0.097
+    },
+    {
+      "alvo": "umidade",
+      "modelo": "Ridge",
+      "features": "engenheiradas (29)",
+      "mae_validacao": 2.0925,
+      "recall_alerta": 0.136,
+      "precisao_alerta": 0.168
+    },
+    {
+      "alvo": "umidade",
+      "modelo": "HistGradientBoosting",
+      "features": "brutas (5)",
+      "mae_validacao": 2.2367,
+      "recall_alerta": 0.228,
+      "precisao_alerta": 0.348
+    },
+    {
+      "alvo": "umidade",
+      "modelo": "HistGradientBoosting",
+      "features": "engenheiradas (29)",
+      "mae_validacao": 1.9216,
+      "recall_alerta": 0.282,
+      "precisao_alerta": 0.426
+    }
+  ],
+  "otimizacao": {
+    "temperatura": {
+      "parametros_avaliados": {
+        "learning_rate": [
+          0.03,
+          0.05,
+          0.1,
+          0.2
+        ],
+        "max_iter": [
+          100,
+          200,
+          300
+        ],
+        "max_leaf_nodes": [
+          15,
+          31,
+          63
+        ],
+        "min_samples_leaf": [
+          20,
+          50,
+          100,
+          200
+        ],
+        "l2_regularization": [
+          0.0,
+          0.1,
+          1.0
+        ],
+        "max_features": [
+          0.5,
+          1.0
+        ]
+      },
+      "estrategia": "RandomizedSearchCV, 20 combinações × 5 folds temporais",
+      "padrao_mae_cv": 0.4745,
+      "padrao_dp_cv": 0.0986,
+      "otimizado_mae_cv": 0.4484,
+      "otimizado_dp_cv": 0.0402,
+      "otimizado_mae_treino": 0.2986,
+      "melhores_parametros": {
+        "min_samples_leaf": 100,
+        "max_leaf_nodes": 31,
+        "max_iter": 100,
+        "max_features": 1.0,
+        "learning_rate": 0.03,
+        "l2_regularization": 0.1
+      },
+      "ridge_melhor_alpha": 100.0,
+      "ridge_mae_cv": 0.6031
+    },
+    "umidade": {
+      "parametros_avaliados": {
+        "learning_rate": [
+          0.03,
+          0.05,
+          0.1,
+          0.2
+        ],
+        "max_iter": [
+          100,
+          200,
+          300
+        ],
+        "max_leaf_nodes": [
+          15,
+          31,
+          63
+        ],
+        "min_samples_leaf": [
+          20,
+          50,
+          100,
+          200
+        ],
+        "l2_regularization": [
+          0.0,
+          0.1,
+          1.0
+        ],
+        "max_features": [
+          0.5,
+          1.0
+        ]
+      },
+      "estrategia": "RandomizedSearchCV, 20 combinações × 5 folds temporais",
+      "padrao_mae_cv": 1.9216,
+      "padrao_dp_cv": 0.3704,
+      "otimizado_mae_cv": 1.7817,
+      "otimizado_dp_cv": 0.128,
+      "otimizado_mae_treino": 1.1569,
+      "melhores_parametros": {
+        "min_samples_leaf": 100,
+        "max_leaf_nodes": 31,
+        "max_iter": 100,
+        "max_features": 1.0,
+        "learning_rate": 0.03,
+        "l2_regularization": 0.1
+      },
+      "ridge_melhor_alpha": 100.0,
+      "ridge_mae_cv": 2.0864
+    }
+  },
+  "avaliacao_teste": {
+    "temperatura": {
+      "regressao": {
+        "Persistência": {
+          "mae": 0.7381,
+          "rmse": 1.0336,
+          "mae_pomar": 0.4914,
+          "mae_estoque": 0.9892,
+          "ganho_vs_persistencia": 0.0
+        },
+        "Tendência linear": {
+          "mae": 1.4718,
+          "rmse": 2.0428,
+          "mae_pomar": 0.8838,
+          "mae_estoque": 2.0705,
+          "ganho_vs_persistencia": -0.994
+        },
+        "Ridge": {
+          "mae": 0.5982,
+          "rmse": 0.9119,
+          "mae_pomar": 0.4487,
+          "mae_estoque": 0.7505,
+          "ganho_vs_persistencia": 0.19
+        },
+        "HistGradientBoosting (padrão)": {
+          "mae": 0.3948,
+          "rmse": 0.7578,
+          "mae_pomar": 0.3689,
+          "mae_estoque": 0.421,
+          "ganho_vs_persistencia": 0.465
+        },
+        "HistGradientBoosting (otimizado)": {
+          "mae": 0.4089,
+          "rmse": 0.7588,
+          "mae_pomar": 0.3627,
+          "mae_estoque": 0.456,
+          "ganho_vs_persistencia": 0.446
+        },
+        "Random Forest": {
+          "mae": 0.3857,
+          "rmse": 0.7487,
+          "mae_pomar": 0.3686,
+          "mae_estoque": 0.4032,
+          "ganho_vs_persistencia": 0.477
+        },
+        "Rede neural (MLP)": {
+          "mae": 0.5357,
+          "rmse": 0.9455,
+          "mae_pomar": 0.4649,
+          "mae_estoque": 0.6078,
+          "ganho_vs_persistencia": 0.274
+        }
+      },
+      "alertas": {
+        "Regra atual (reativa)": {
+          "amostras": null,
+          "recall": 0.0,
+          "precisao": null,
+          "nota": "só sinaliza depois que a leitura já saiu da faixa"
+        },
+        "Proximidade do limite (persistência + margem)": {
+          "margem": {
+            "pomar": 0.5,
+            "estoque": 0.7
+          },
+          "amostras": 13061,
+          "positivos": 704,
+          "taxa_positivos": 0.0539,
+          "vp": 397,
+          "fp": 1574,
+          "fn": 307,
+          "vn": 10783,
+          "precisao": 0.201,
+          "recall": 0.564,
+          "f1": 0.297,
+          "f2": 0.415,
+          "acuracia": 0.856,
+          "taxa_alerta": 0.1509
+        },
+        "Tendência linear + margem": {
+          "margem": {
+            "pomar": 0.3,
+            "estoque": -0.5
+          },
+          "amostras": 13061,
+          "positivos": 704,
+          "taxa_positivos": 0.0539,
+          "vp": 328,
+          "fp": 3385,
+          "fn": 376,
+          "vn": 8972,
+          "precisao": 0.088,
+          "recall": 0.466,
+          "f1": 0.149,
+          "f2": 0.251,
+          "acuracia": 0.712,
+          "taxa_alerta": 0.2843
+        },
+        "Modelo sem ajuste de margem": {
+          "margem": 0.0,
+          "amostras": 13061,
+          "positivos": 704,
+          "taxa_positivos": 0.0539,
+          "vp": 135,
+          "fp": 57,
+          "fn": 569,
+          "vn": 12300,
+          "precisao": 0.703,
+          "recall": 0.192,
+          "f1": 0.301,
+          "f2": 0.224,
+          "acuracia": 0.952,
+          "taxa_alerta": 0.0147
+        },
+        "Modelo com margem ajustada": {
+          "margem": {
+            "pomar": 0.4,
+            "estoque": 0.7
+          },
+          "amostras": 13061,
+          "positivos": 704,
+          "taxa_positivos": 0.0539,
+          "vp": 403,
+          "fp": 660,
+          "fn": 301,
+          "vn": 11697,
+          "precisao": 0.379,
+          "recall": 0.572,
+          "f1": 0.456,
+          "f2": 0.519,
+          "acuracia": 0.926,
+          "taxa_alerta": 0.0814
+        }
+      },
+      "episodios": {
+        "Proximidade do limite (persistência + margem)": {
+          "episodios": 18,
+          "antecipados": 18,
+          "taxa_antecipacao": 1.0,
+          "antecedencia_media_min": 17.4,
+          "alarmes_falsos_por_dia_dispositivo": 15.3,
+          "percentual_tempo_em_alerta": 0.151,
+          "por_evento": {
+            "degelo": {
+              "episodios": 4,
+              "antecipados": 4
+            },
+            "falha_compressor": {
+              "episodios": 2,
+              "antecipados": 2
+            },
+            "normal": {
+              "episodios": 6,
+              "antecipados": 6
+            },
+            "nuvem": {
+              "episodios": 2,
+              "antecipados": 2
+            },
+            "onda_calor": {
+              "episodios": 1,
+              "antecipados": 1
+            },
+            "porta_aberta": {
+              "episodios": 1,
+              "antecipados": 1
+            },
+            "porta_esquecida": {
+              "episodios": 2,
+              "antecipados": 2
+            }
+          },
+          "por_etapa": {
+            "estoque": {
+              "episodios": 11,
+              "antecipados": 11,
+              "antecedencia_media_min": 16.3
+            },
+            "pomar": {
+              "episodios": 7,
+              "antecipados": 7,
+              "antecedencia_media_min": 19.1
+            }
+          }
+        },
+        "Tendência linear + margem": {
+          "episodios": 18,
+          "antecipados": 18,
+          "taxa_antecipacao": 1.0,
+          "antecedencia_media_min": 19.5,
+          "alarmes_falsos_por_dia_dispositivo": 23.91,
+          "percentual_tempo_em_alerta": 0.284,
+          "por_evento": {
+            "degelo": {
+              "episodios": 4,
+              "antecipados": 4
+            },
+            "falha_compressor": {
+              "episodios": 2,
+              "antecipados": 2
+            },
+            "normal": {
+              "episodios": 6,
+              "antecipados": 6
+            },
+            "nuvem": {
+              "episodios": 2,
+              "antecipados": 2
+            },
+            "onda_calor": {
+              "episodios": 1,
+              "antecipados": 1
+            },
+            "porta_aberta": {
+              "episodios": 1,
+              "antecipados": 1
+            },
+            "porta_esquecida": {
+              "episodios": 2,
+              "antecipados": 2
+            }
+          },
+          "por_etapa": {
+            "estoque": {
+              "episodios": 11,
+              "antecipados": 11,
+              "antecedencia_media_min": 16.6
+            },
+            "pomar": {
+              "episodios": 7,
+              "antecipados": 7,
+              "antecedencia_media_min": 24.0
+            }
+          }
+        },
+        "Modelo com margem ajustada": {
+          "episodios": 18,
+          "antecipados": 13,
+          "taxa_antecipacao": 0.722,
+          "antecedencia_media_min": 19.8,
+          "alarmes_falsos_por_dia_dispositivo": 4.43,
+          "percentual_tempo_em_alerta": 0.081,
+          "por_evento": {
+            "degelo": {
+              "episodios": 4,
+              "antecipados": 2
+            },
+            "falha_compressor": {
+              "episodios": 2,
+              "antecipados": 2
+            },
+            "normal": {
+              "episodios": 6,
+              "antecipados": 6
+            },
+            "nuvem": {
+              "episodios": 2,
+              "antecipados": 2
+            },
+            "onda_calor": {
+              "episodios": 1,
+              "antecipados": 1
+            },
+            "porta_aberta": {
+              "episodios": 1,
+              "antecipados": 0
+            },
+            "porta_esquecida": {
+              "episodios": 2,
+              "antecipados": 0
+            }
+          },
+          "por_etapa": {
+            "estoque": {
+              "episodios": 11,
+              "antecipados": 6,
+              "antecedencia_media_min": 19.5
+            },
+            "pomar": {
+              "episodios": 7,
+              "antecipados": 7,
+              "antecedencia_media_min": 20.0
+            }
+          }
+        }
+      },
+      "intervalo_90": {
+        "pomar": [
+          -0.7298,
+          0.962
+        ],
+        "estoque": [
+          -1.0647,
+          1.2693
+        ]
+      },
+      "cobertura_intervalo_teste": {
+        "pomar": 0.934,
+        "estoque": 0.913
+      },
+      "margem_alerta": {
+        "pomar": 0.4,
+        "estoque": 0.7
+      },
+      "margens_alternativas": {
+        "Persistência": {
+          "pomar": 0.5,
+          "estoque": 0.7
+        },
+        "Tendência linear": {
+          "pomar": 0.3,
+          "estoque": -0.5
+        }
+      }
+    },
+    "umidade": {
+      "regressao": {
+        "Persistência": {
+          "mae": 2.2398,
+          "rmse": 3.0844,
+          "mae_pomar": 1.9501,
+          "mae_estoque": 2.5347,
+          "ganho_vs_persistencia": 0.0
+        },
+        "Tendência linear": {
+          "mae": 4.6441,
+          "rmse": 6.105,
+          "mae_pomar": 3.7181,
+          "mae_estoque": 5.5868,
+          "ganho_vs_persistencia": -1.073
+        },
+        "Ridge": {
+          "mae": 1.9369,
+          "rmse": 2.7802,
+          "mae_pomar": 1.8866,
+          "mae_estoque": 1.9881,
+          "ganho_vs_persistencia": 0.135
+        },
+        "HistGradientBoosting (padrão)": {
+          "mae": 1.5259,
+          "rmse": 2.4432,
+          "mae_pomar": 1.7696,
+          "mae_estoque": 1.2778,
+          "ganho_vs_persistencia": 0.319
+        },
+        "HistGradientBoosting (otimizado)": {
+          "mae": 1.5662,
+          "rmse": 2.4551,
+          "mae_pomar": 1.7459,
+          "mae_estoque": 1.3833,
+          "ganho_vs_persistencia": 0.301
+        },
+        "Random Forest": {
+          "mae": 1.4741,
+          "rmse": 2.3904,
+          "mae_pomar": 1.7484,
+          "mae_estoque": 1.1948,
+          "ganho_vs_persistencia": 0.342
+        },
+        "Rede neural (MLP)": {
+          "mae": 2.0255,
+          "rmse": 3.0491,
+          "mae_pomar": 2.245,
+          "mae_estoque": 1.8021,
+          "ganho_vs_persistencia": 0.096
+        }
+      },
+      "alertas": {
+        "Regra atual (reativa)": {
+          "amostras": null,
+          "recall": 0.0,
+          "precisao": null,
+          "nota": "só sinaliza depois que a leitura já saiu da faixa"
+        },
+        "Proximidade do limite (persistência + margem)": {
+          "margem": {
+            "pomar": 2.0,
+            "estoque": 0.0
+          },
+          "amostras": 12231,
+          "positivos": 1291,
+          "taxa_positivos": 0.1056,
+          "vp": 216,
+          "fp": 455,
+          "fn": 1075,
+          "vn": 10485,
+          "precisao": 0.322,
+          "recall": 0.167,
+          "f1": 0.22,
+          "f2": 0.185,
+          "acuracia": 0.875,
+          "taxa_alerta": 0.0549
+        },
+        "Tendência linear + margem": {
+          "margem": {
+            "pomar": 1.0,
+            "estoque": -2.0
+          },
+          "amostras": 12231,
+          "positivos": 1291,
+          "taxa_positivos": 0.1056,
+          "vp": 635,
+          "fp": 3030,
+          "fn": 656,
+          "vn": 7910,
+          "precisao": 0.173,
+          "recall": 0.492,
+          "f1": 0.256,
+          "f2": 0.36,
+          "acuracia": 0.699,
+          "taxa_alerta": 0.2996
+        },
+        "Modelo sem ajuste de margem": {
+          "margem": 0.0,
+          "amostras": 12231,
+          "positivos": 1291,
+          "taxa_positivos": 0.1056,
+          "vp": 155,
+          "fp": 154,
+          "fn": 1136,
+          "vn": 10786,
+          "precisao": 0.502,
+          "recall": 0.12,
+          "f1": 0.194,
+          "f2": 0.142,
+          "acuracia": 0.895,
+          "taxa_alerta": 0.0253
+        },
+        "Modelo com margem ajustada": {
+          "margem": {
+            "pomar": 3.0,
+            "estoque": 0.0
+          },
+          "amostras": 12231,
+          "positivos": 1291,
+          "taxa_positivos": 0.1056,
+          "vp": 348,
+          "fp": 904,
+          "fn": 943,
+          "vn": 10036,
+          "precisao": 0.278,
+          "recall": 0.27,
+          "f1": 0.274,
+          "f2": 0.271,
+          "acuracia": 0.849,
+          "taxa_alerta": 0.1024
+        }
+      },
+      "episodios": {
+        "Proximidade do limite (persistência + margem)": {
+          "episodios": 40,
+          "antecipados": 5,
+          "taxa_antecipacao": 0.125,
+          "antecedencia_media_min": 24.2,
+          "alarmes_falsos_por_dia_dispositivo": 3.26,
+          "percentual_tempo_em_alerta": 0.055,
+          "por_evento": {
+            "chuva": {
+              "episodios": 1,
+              "antecipados": 1
+            },
+            "degelo": {
+              "episodios": 8,
+              "antecipados": 0
+            },
+            "degradacao_compressor": {
+              "episodios": 1,
+              "antecipados": 0
+            },
+            "falha_compressor": {
+              "episodios": 1,
+              "antecipados": 0
+            },
+            "falha_umidificador": {
+              "episodios": 1,
+              "antecipados": 0
+            },
+            "normal": {
+              "episodios": 26,
+              "antecipados": 4
+            },
+            "porta_aberta": {
+              "episodios": 1,
+              "antecipados": 0
+            },
+            "porta_esquecida": {
+              "episodios": 1,
+              "antecipados": 0
+            }
+          },
+          "por_etapa": {
+            "estoque": {
+              "episodios": 35,
+              "antecipados": 0,
+              "antecedencia_media_min": 0
+            },
+            "pomar": {
+              "episodios": 5,
+              "antecipados": 5,
+              "antecedencia_media_min": 24.2
+            }
+          }
+        },
+        "Tendência linear + margem": {
+          "episodios": 40,
+          "antecipados": 40,
+          "taxa_antecipacao": 1.0,
+          "antecedencia_media_min": 22.8,
+          "alarmes_falsos_por_dia_dispositivo": 20.82,
+          "percentual_tempo_em_alerta": 0.3,
+          "por_evento": {
+            "chuva": {
+              "episodios": 1,
+              "antecipados": 1
+            },
+            "degelo": {
+              "episodios": 8,
+              "antecipados": 8
+            },
+            "degradacao_compressor": {
+              "episodios": 1,
+              "antecipados": 1
+            },
+            "falha_compressor": {
+              "episodios": 1,
+              "antecipados": 1
+            },
+            "falha_umidificador": {
+              "episodios": 1,
+              "antecipados": 1
+            },
+            "normal": {
+              "episodios": 26,
+              "antecipados": 26
+            },
+            "porta_aberta": {
+              "episodios": 1,
+              "antecipados": 1
+            },
+            "porta_esquecida": {
+              "episodios": 1,
+              "antecipados": 1
+            }
+          },
+          "por_etapa": {
+            "estoque": {
+              "episodios": 35,
+              "antecipados": 35,
+              "antecedencia_media_min": 23.1
+            },
+            "pomar": {
+              "episodios": 5,
+              "antecipados": 5,
+              "antecedencia_media_min": 20.2
+            }
+          }
+        },
+        "Modelo com margem ajustada": {
+          "episodios": 40,
+          "antecipados": 9,
+          "taxa_antecipacao": 0.225,
+          "antecedencia_media_min": 21.3,
+          "alarmes_falsos_por_dia_dispositivo": 6.86,
+          "percentual_tempo_em_alerta": 0.102,
+          "por_evento": {
+            "chuva": {
+              "episodios": 1,
+              "antecipados": 1
+            },
+            "degelo": {
+              "episodios": 8,
+              "antecipados": 1
+            },
+            "degradacao_compressor": {
+              "episodios": 1,
+              "antecipados": 0
+            },
+            "falha_compressor": {
+              "episodios": 1,
+              "antecipados": 0
+            },
+            "falha_umidificador": {
+              "episodios": 1,
+              "antecipados": 0
+            },
+            "normal": {
+              "episodios": 26,
+              "antecipados": 7
+            },
+            "porta_aberta": {
+              "episodios": 1,
+              "antecipados": 0
+            },
+            "porta_esquecida": {
+              "episodios": 1,
+              "antecipados": 0
+            }
+          },
+          "por_etapa": {
+            "estoque": {
+              "episodios": 35,
+              "antecipados": 4,
+              "antecedencia_media_min": 14.2
+            },
+            "pomar": {
+              "episodios": 5,
+              "antecipados": 5,
+              "antecedencia_media_min": 27.0
+            }
+          }
+        }
+      },
+      "intervalo_90": {
+        "pomar": [
+          -4.3487,
+          4.4338
+        ],
+        "estoque": [
+          -3.9857,
+          2.5314
+        ]
+      },
+      "cobertura_intervalo_teste": {
+        "pomar": 0.948,
+        "estoque": 0.907
+      },
+      "margem_alerta": {
+        "pomar": 3.0,
+        "estoque": 0.0
+      },
+      "margens_alternativas": {
+        "Persistência": {
+          "pomar": 2.0,
+          "estoque": 0.0
+        },
+        "Tendência linear": {
+          "pomar": 1.0,
+          "estoque": -2.0
+        }
+      }
+    }
+  },
+  "complexidade": {
+    "temperatura": {
+      "Ridge": {
+        "microssegundos_por_previsao": 0.17,
+        "parametros": 30
+      },
+      "HistGradientBoosting (padrão)": {
+        "microssegundos_por_previsao": 1.09,
+        "arvores": 100,
+        "nos": 6100
+      },
+      "HistGradientBoosting (otimizado)": {
+        "microssegundos_por_previsao": 1.2,
+        "arvores": 100,
+        "nos": 6100
+      },
+      "Random Forest": {
+        "microssegundos_por_previsao": 3.71,
+        "arvores": 150,
+        "nos": 505080
+      },
+      "Rede neural (MLP)": {
+        "microssegundos_por_previsao": 0.86,
+        "parametros": 4033
+      }
+    },
+    "umidade": {
+      "Ridge": {
+        "microssegundos_por_previsao": 0.2,
+        "parametros": 30
+      },
+      "HistGradientBoosting (padrão)": {
+        "microssegundos_por_previsao": 1.07,
+        "arvores": 100,
+        "nos": 6100
+      },
+      "HistGradientBoosting (otimizado)": {
+        "microssegundos_por_previsao": 1.11,
+        "arvores": 100,
+        "nos": 6100
+      },
+      "Random Forest": {
+        "microssegundos_por_previsao": 3.76,
+        "arvores": 150,
+        "nos": 503216
+      },
+      "Rede neural (MLP)": {
+        "microssegundos_por_previsao": 0.78,
+        "parametros": 4033
+      }
+    }
+  },
+  "horizontes": [
+    {
+      "horizonte_min": 10,
+      "alvo": "temperatura",
+      "mae_persistencia": 0.4098,
+      "mae_tendencia": 0.481,
+      "mae_modelo": 0.2313
+    },
+    {
+      "horizonte_min": 10,
+      "alvo": "umidade",
+      "mae_persistencia": 1.2559,
+      "mae_tendencia": 1.6815,
+      "mae_modelo": 0.9312
+    },
+    {
+      "horizonte_min": 30,
+      "alvo": "temperatura",
+      "mae_persistencia": 0.7381,
+      "mae_tendencia": 1.4718,
+      "mae_modelo": 0.4089
+    },
+    {
+      "horizonte_min": 30,
+      "alvo": "umidade",
+      "mae_persistencia": 2.2398,
+      "mae_tendencia": 4.6441,
+      "mae_modelo": 1.5662
+    },
+    {
+      "horizonte_min": 60,
+      "alvo": "temperatura",
+      "mae_persistencia": 0.7874,
+      "mae_tendencia": 2.4179,
+      "mae_modelo": 0.6029
+    },
+    {
+      "horizonte_min": 60,
+      "alvo": "umidade",
+      "mae_persistencia": 2.5347,
+      "mae_tendencia": 7.7478,
+      "mae_modelo": 2.0818
+    }
+  ],
+  "maiores_erros": [
+    {
+      "alvo": "temperatura",
+      "device_id": "sim-camara-01",
+      "hora_local": "2026-11-17 10:51:00",
+      "evento_no_alvo": "normal",
+      "delta_real": 11.0,
+      "delta_previsto": -0.4
+    },
+    {
+      "alvo": "temperatura",
+      "device_id": "sim-camara-01",
+      "hora_local": "2026-11-17 10:52:00",
+      "evento_no_alvo": "normal",
+      "delta_real": 10.8,
+      "delta_previsto": -0.5
+    },
+    {
+      "alvo": "temperatura",
+      "device_id": "sim-camara-01",
+      "hora_local": "2026-11-17 10:50:00",
+      "evento_no_alvo": "normal",
+      "delta_real": 11.1,
+      "delta_previsto": -0.11
+    },
+    {
+      "alvo": "temperatura",
+      "device_id": "sim-camara-01",
+      "hora_local": "2026-11-17 10:53:00",
+      "evento_no_alvo": "normal",
+      "delta_real": 10.7,
+      "delta_previsto": -0.5
+    },
+    {
+      "alvo": "temperatura",
+      "device_id": "sim-camara-01",
+      "hora_local": "2026-11-17 10:54:00",
+      "evento_no_alvo": "normal",
+      "delta_real": 10.5,
+      "delta_previsto": -0.58
+    },
+    {
+      "alvo": "umidade",
+      "device_id": "sim-camara-01",
+      "hora_local": "2026-11-17 10:50:00",
+      "evento_no_alvo": "normal",
+      "delta_real": -25.0,
+      "delta_previsto": 1.42
+    },
+    {
+      "alvo": "umidade",
+      "device_id": "sim-camara-01",
+      "hora_local": "2026-11-17 10:51:00",
+      "evento_no_alvo": "normal",
+      "delta_real": -25.0,
+      "delta_previsto": 1.42
+    },
+    {
+      "alvo": "umidade",
+      "device_id": "sim-camara-01",
+      "hora_local": "2026-11-17 10:49:00",
+      "evento_no_alvo": "porta_esquecida",
+      "delta_real": -24.0,
+      "delta_previsto": 1.42
+    },
+    {
+      "alvo": "umidade",
+      "device_id": "sim-camara-01",
+      "hora_local": "2026-11-17 10:55:00",
+      "evento_no_alvo": "normal",
+      "delta_real": -24.0,
+      "delta_previsto": 1.34
+    },
+    {
+      "alvo": "umidade",
+      "device_id": "sim-camara-01",
+      "hora_local": "2026-11-17 10:53:00",
+      "evento_no_alvo": "normal",
+      "delta_real": -24.0,
+      "delta_previsto": 1.33
+    }
+  ],
+  "erro_por_hora_local": {
+    "temperatura": {
+      "0": 0.2578,
+      "1": 0.2087,
+      "2": 0.2186,
+      "3": 0.2261,
+      "4": 0.2239,
+      "5": 0.2908,
+      "6": 0.2923,
+      "7": 0.4034,
+      "8": 0.3508,
+      "9": 0.7547,
+      "10": 0.7392,
+      "11": 0.9952,
+      "12": 0.7741,
+      "13": 0.4849,
+      "14": 0.6186,
+      "15": 0.4373,
+      "16": 0.3427,
+      "17": 0.4458,
+      "18": 0.3097,
+      "19": 0.2198,
+      "20": 0.2095,
+      "21": 0.3285,
+      "22": 0.2731,
+      "23": 0.3956
+    },
+    "umidade": {
+      "0": 1.2453,
+      "1": 1.1787,
+      "2": 1.3104,
+      "3": 1.269,
+      "4": 1.1883,
+      "5": 1.6255,
+      "6": 1.4872,
+      "7": 1.4579,
+      "8": 1.3676,
+      "9": 1.7271,
+      "10": 2.0828,
+      "11": 3.0115,
+      "12": 2.4319,
+      "13": 1.7714,
+      "14": 2.4163,
+      "15": 1.5052,
+      "16": 1.2888,
+      "17": 1.54,
+      "18": 1.2848,
+      "19": 1.0853,
+      "20": 1.0881,
+      "21": 1.1792,
+      "22": 1.0709,
+      "23": 2.0328
+    }
+  },
+  "erro_por_evento": [
+    {
+      "alvo": "temperatura",
+      "evento": "chuva",
+      "amostras": 150,
+      "mae_persistencia": 1.0083,
+      "mae_modelo": 0.9491
+    },
+    {
+      "alvo": "temperatura",
+      "evento": "degelo",
+      "amostras": 255,
+      "mae_persistencia": 1.0555,
+      "mae_modelo": 0.5297
+    },
+    {
+      "alvo": "temperatura",
+      "evento": "degradacao_compressor",
+      "amostras": 360,
+      "mae_persistencia": 0.844,
+      "mae_modelo": 0.6646
+    },
+    {
+      "alvo": "temperatura",
+      "evento": "falha_compressor",
+      "amostras": 290,
+      "mae_persistencia": 1.275,
+      "mae_modelo": 1.1805
+    },
+    {
+      "alvo": "temperatura",
+      "evento": "falha_umidificador",
+      "amostras": 420,
+      "mae_persistencia": 0.8892,
+      "mae_modelo": 0.6851
+    },
+    {
+      "alvo": "temperatura",
+      "evento": "normal",
+      "amostras": 14012,
+      "mae_persistencia": 0.7122,
+      "mae_modelo": 0.3511
+    },
+    {
+      "alvo": "temperatura",
+      "evento": "nuvem",
+      "amostras": 290,
+      "mae_persistencia": 0.8374,
+      "mae_modelo": 0.8422
+    },
+    {
+      "alvo": "temperatura",
+      "evento": "onda_calor",
+      "amostras": 884,
+      "mae_persistencia": 0.4829,
+      "mae_modelo": 0.3625
+    },
+    {
+      "alvo": "temperatura",
+      "evento": "porta_aberta",
+      "amostras": 48,
+      "mae_persistencia": 0.9229,
+      "mae_modelo": 0.5634
+    },
+    {
+      "alvo": "temperatura",
+      "evento": "porta_esquecida",
+      "amostras": 35,
+      "mae_persistencia": 5.6386,
+      "mae_modelo": 5.3957
+    },
+    {
+      "alvo": "umidade",
+      "evento": "chuva",
+      "amostras": 150,
+      "mae_persistencia": 7.9033,
+      "mae_modelo": 6.6282
+    },
+    {
+      "alvo": "umidade",
+      "evento": "degelo",
+      "amostras": 255,
+      "mae_persistencia": 3.3275,
+      "mae_modelo": 2.0243
+    },
+    {
+      "alvo": "umidade",
+      "evento": "degradacao_compressor",
+      "amostras": 360,
+      "mae_persistencia": 2.2889,
+      "mae_modelo": 1.7236
+    },
+    {
+      "alvo": "umidade",
+      "evento": "falha_compressor",
+      "amostras": 290,
+      "mae_persistencia": 2.5621,
+      "mae_modelo": 2.3323
+    },
+    {
+      "alvo": "umidade",
+      "evento": "falha_umidificador",
+      "amostras": 420,
+      "mae_persistencia": 1.9679,
+      "mae_modelo": 1.8429
+    },
+    {
+      "alvo": "umidade",
+      "evento": "normal",
+      "amostras": 14012,
+      "mae_persistencia": 2.1804,
+      "mae_modelo": 1.4431
+    },
+    {
+      "alvo": "umidade",
+      "evento": "nuvem",
+      "amostras": 290,
+      "mae_persistencia": 2.8983,
+      "mae_modelo": 2.8794
+    },
+    {
+      "alvo": "umidade",
+      "evento": "onda_calor",
+      "amostras": 884,
+      "mae_persistencia": 1.2952,
+      "mae_modelo": 1.2615
+    },
+    {
+      "alvo": "umidade",
+      "evento": "porta_aberta",
+      "amostras": 48,
+      "mae_persistencia": 2.875,
+      "mae_modelo": 1.6173
+    },
+    {
+      "alvo": "umidade",
+      "evento": "porta_esquecida",
+      "amostras": 35,
+      "mae_persistencia": 11.4286,
+      "mae_modelo": 11.2774
+    }
+  ],
+  "importancia_features": {
+    "temperatura": {
+      "t_atual": 0.25,
+      "hora_cos": 0.1746,
+      "t_margem_sup": 0.0853,
+      "etapa_estoque": 0.0563,
+      "u_atual": 0.0391,
+      "hora_sin": 0.0329,
+      "t_dp15": 0.0229,
+      "t_d30": 0.0085,
+      "u_amp60": 0.0072,
+      "t_d15": 0.0067,
+      "t_media60_rel": 0.0055,
+      "t_d60": 0.0054
+    },
+    "umidade": {
+      "u_margem_inf": 0.3551,
+      "hora_cos": 0.3053,
+      "u_atual": 0.1259,
+      "t_atual": 0.1254,
+      "u_margem_sup": 0.0837,
+      "hora_sin": 0.058,
+      "etapa_estoque": 0.0441,
+      "t_margem_sup": 0.043,
+      "t_d15": 0.0379,
+      "t_margem_inf": 0.0356,
+      "u_dp60": 0.0292,
+      "u_media60_rel": 0.0249
+    }
+  },
+  "tempo_execucao_s": 389.1
+}
